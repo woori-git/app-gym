@@ -18,6 +18,8 @@ service cloud.firestore {
     function isAdmin() { return rank() >= 2; }
     function isSuper() { return rank() >= 3; }
     function bootstrapped() { return exists(/databases/$(database)/documents/meta/bootstrap); }
+    function itPath() { return /databases/$(database)/documents/meta/itadmin; }
+    function locked(d) { return d.get('kunci', false) == true; }
     function validUser(d) {
       return d.keys().hasAll(['username', 'nama', 'peran', 'aktif'])
         && d.peran in ['super', 'admin', 'staff']
@@ -34,19 +36,33 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Akun pengguna dan perannya.
+    // Penanda akun IT Admin (hanya bisa dibuat sekali, tidak bisa diubah/dihapus).
+    match /meta/itadmin {
+      allow read: if isAdmin();
+      allow create: if isSuper() && !exists(itPath())
+        && getAfter(userPath(request.resource.data.uid)).data.kunci == true
+        && getAfter(userPath(request.resource.data.uid)).data.peran == 'super';
+      allow update, delete: if false;
+    }
+
+    // Akun pengguna dan perannya. Akun terkunci (IT Admin) tidak bisa diubah atau dihapus siapa pun.
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create: if (isSuper() && validUser(request.resource.data))
+      allow create: if (isSuper() && validUser(request.resource.data) && !locked(request.resource.data))
+        || (isSuper() && validUser(request.resource.data) && locked(request.resource.data)
+            && request.resource.data.peran == 'super' && request.resource.data.aktif == true
+            && !exists(itPath()) && existsAfter(itPath()) && getAfter(itPath()).data.uid == uid)
         || (signedIn() && request.auth.uid == uid && !bootstrapped()
             && validUser(request.resource.data)
             && request.resource.data.peran == 'super' && request.resource.data.aktif == true
+            && !locked(request.resource.data)
             && existsAfter(/databases/$(database)/documents/meta/bootstrap));
       allow update: if (isSuper() && validUser(request.resource.data)
+            && !locked(resource.data) && !locked(request.resource.data)
             && request.resource.data.username == resource.data.username)
         || (active() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhir']));
-      allow delete: if isSuper() && request.auth.uid != uid;
+      allow delete: if isSuper() && request.auth.uid != uid && !locked(resource.data);
     }
 
     // Absensi per sesi: staff mencatat, admin boleh menghapus.
@@ -66,7 +82,7 @@ service cloud.firestore {
         && request.resource.data.by == request.auth.uid
         && request.resource.data.data is string
         && request.resource.data.data.size() < 1000000
-        && request.resource.data.data.matches('^data:(image/(jpeg|png|webp|gif)|application/pdf);base64,.*');
+        && request.resource.data.tipe in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
       allow update: if false;
       allow delete: if isAdmin() || (isStaff() && resource.data.by == request.auth.uid);
     }
