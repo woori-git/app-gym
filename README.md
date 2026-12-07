@@ -47,10 +47,13 @@ firebase deploy --only firestore:rules,hosting
 ```
 Setelah selesai, terminal menampilkan alamat aplikasinya, misalnya `https://PROJECT-ID.web.app`.
 
-### 5. Buat akun Super Admin (langsung setelah deploy)
+### 5. Buat akun Super Admin dan impor karyawan (langsung setelah deploy)
 1. Buka alamat aplikasi. Akan muncul layar **"Buat akun Super Admin"**.
 2. Isi nama, username dan password. **Lakukan segera**, karena sampai akun pertama dibuat, siapa pun yang membuka alamat itu bisa membuatnya.
-3. Tambahkan Admin dan Staff di **Pengaturan → 7. Akun pengguna → + Tambah pengguna**.
+3. Buka **Pengaturan → 6. Karyawan → Impor karyawan (JSON)**, lalu pilih file **`karyawan-awal.json`** (dikirim terpisah, tidak ada di dalam paket ini). 71 karyawan akan masuk ke database.
+4. Tambahkan Admin dan Staff di **Pengaturan → 7. Akun pengguna → + Tambah pengguna**.
+
+> **Data karyawan tidak disimpan di dalam aplikasi.** Nama dan NIK hanya ada di Firestore dan hanya bisa dibaca setelah login. Simpan `karyawan-awal.json` di tempat aman dan **jangan upload ke GitHub**.
 
 ## Hak akses tiap peran
 
@@ -122,3 +125,15 @@ Jika `firestore.rules` diubah:
 ```
 firebase deploy --only firestore:rules
 ```
+
+## Alternatif: pakai GitHub Pages (tanpa service account)
+
+Jika repository memakai GitHub Pages, aplikasinya bisa langsung dibuka dari GitHub:
+
+1. Upload isi paket ini ke repository (struktur folder harus sama, termasuk `index.html` di luar dan `public/` di dalam).
+2. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → isi `USERNAME.github.io` (misalnya `woori-git.github.io`).
+3. Firebase Console → **Firestore → Rules** → hapus isinya, tempel seluruh isi file `firestore.rules`, lalu klik **Publish**.
+4. Buka `https://USERNAME.github.io/NAMA-REPO/` → buat akun Super Admin → impor `karyawan-awal.json`.
+5. Karena tidak memakai Firebase Hosting, matikan workflow deploy: tab **Actions → Deploy ke Firebase → ⋯ → Disable workflow**.
+
+Setiap kali aturan di `firestore.rules` diubah, ulangi langkah 3.

@@ -1,10 +1,10 @@
-// Ganti nilai di bawah dengan konfigurasi project Firebase Anda:
-// Firebase Console → Project settings (ikon gerigi) → General → Your apps → Web app → "SDK setup and configuration" → Config
+// Konfigurasi web Firebase untuk project "Apps-Gym" (apps-gym-2e40a).
+// Nilai ini memang dirancang untuk publik; keamanan data dijaga oleh firestore.rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "GANTI_DENGAN_API_KEY",
-  authDomain: "PROJECT-ID.firebaseapp.com",
-  projectId: "PROJECT-ID",
-  storageBucket: "PROJECT-ID.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000"
+  apiKey: "AIzaSyCpWCY6Z07DckAIYW_bIuiJ_MC4kGt49TU",
+  authDomain: "apps-gym-2e40a.firebaseapp.com",
+  projectId: "apps-gym-2e40a",
+  storageBucket: "apps-gym-2e40a.firebasestorage.app",
+  messagingSenderId: "1046659487081",
+  appId: "1:1046659487081:web:f32f969a0a3dd5fe4bd9f8"
 };
