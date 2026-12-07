@@ -50,8 +50,8 @@ Setelah selesai, terminal menampilkan alamat aplikasinya, misalnya `https://PROJ
 ### 5. Buat akun Super Admin dan impor karyawan (langsung setelah deploy)
 1. Buka alamat aplikasi. Akan muncul layar **"Buat akun Super Admin"**.
 2. Isi nama, username dan password. **Lakukan segera**, karena sampai akun pertama dibuat, siapa pun yang membuka alamat itu bisa membuatnya.
-3. Buka **Pengaturan → 6. Karyawan → Impor karyawan (JSON)**, lalu pilih file **`karyawan-awal.json`** (dikirim terpisah, tidak ada di dalam paket ini). 71 karyawan akan masuk ke database.
-4. Tambahkan Admin dan Staff di **Pengaturan → 7. Akun pengguna → + Tambah pengguna**.
+3. Buka **Pengaturan → 7. Karyawan → Impor karyawan (JSON)**, lalu pilih file **`karyawan-awal.json`** (dikirim terpisah, tidak ada di dalam paket ini). 71 karyawan akan masuk ke database.
+4. Tambahkan Admin dan Staff di **Pengaturan → 8. Akun pengguna → + Tambah pengguna**.
 
 > **Data karyawan tidak disimpan di dalam aplikasi.** Nama dan NIK hanya ada di Firestore dan hanya bisa dibaca setelah login. Simpan `karyawan-awal.json` di tempat aman dan **jangan upload ke GitHub**.
 
@@ -59,10 +59,10 @@ Setelah selesai, terminal menampilkan alamat aplikasinya, misalnya `https://PROJ
 
 | Fitur | Super Admin | Admin | Staff |
 |---|:-:|:-:|:-:|
-| Absen latihan, pilih trainer, unggah foto | ✓ | ✓ | ✓ |
+| Absen latihan, pilih trainer & jenis latihan, unggah foto | ✓ | ✓ | ✓ |
 | Lihat laporan & unduh rekap | ✓ | ✓ | ✓ |
 | Hapus sesi & foto | ✓ | ✓ | – |
-| Kelola karyawan, departemen, jam sesi, trainer, perusahaan | ✓ | ✓ | – |
+| Kelola karyawan, departemen, jam sesi, trainer, jenis latihan, perusahaan | ✓ | ✓ | – |
 | Tambah/ubah/nonaktifkan pengguna, waktu kunci otomatis | ✓ | – | – |
 | Ganti password sendiri | ✓ | ✓ | ✓ |
 
