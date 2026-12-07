@@ -1,0 +1,89 @@
+rules_version = '2';
+// Aturan keamanan Absensi Gym Karyawan.
+// Peran: super (Super Admin) > admin > staff. Peran disimpan di /users/{uid} dan hanya Super Admin yang bisa mengubahnya.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function active() { return signedIn() && exists(userPath(request.auth.uid)) && me().aktif == true; }
+    function rank() {
+      return !active() ? 0 :
+        me().peran == 'super' ? 3 :
+        me().peran == 'admin' ? 2 :
+        me().peran == 'staff' ? 1 : 0;
+    }
+    function isStaff() { return rank() >= 1; }
+    function isAdmin() { return rank() >= 2; }
+    function isSuper() { return rank() >= 3; }
+    function bootstrapped() { return exists(/databases/$(database)/documents/meta/bootstrap); }
+    function validUser(d) {
+      return d.keys().hasAll(['username', 'nama', 'peran', 'aktif'])
+        && d.peran in ['super', 'admin', 'staff']
+        && d.aktif is bool
+        && d.username is string && d.username.matches('^[a-z0-9._-]{3,30}$')
+        && d.nama is string && d.nama.size() > 0 && d.nama.size() <= 60;
+    }
+
+    // Penanda bahwa Super Admin pertama sudah dibuat (dibaca sebelum login).
+    match /meta/bootstrap {
+      allow read: if true;
+      allow create: if signedIn() && !bootstrapped()
+        && getAfter(userPath(request.auth.uid)).data.peran == 'super';
+      allow update, delete: if false;
+    }
+
+    // Akun pengguna dan perannya.
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if (isSuper() && validUser(request.resource.data))
+        || (signedIn() && request.auth.uid == uid && !bootstrapped()
+            && validUser(request.resource.data)
+            && request.resource.data.peran == 'super' && request.resource.data.aktif == true
+            && existsAfter(/databases/$(database)/documents/meta/bootstrap));
+      allow update: if (isSuper() && validUser(request.resource.data)
+            && request.resource.data.username == resource.data.username)
+        || (active() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhir']));
+      allow delete: if isSuper() && request.auth.uid != uid;
+    }
+
+    // Absensi per sesi: staff mencatat, admin boleh menghapus.
+    match /sesi/{id} {
+      allow read: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.tanggal is string
+        && request.resource.data.peserta is list
+        && request.resource.data.peserta.size() <= 500;
+      allow delete: if isAdmin();
+    }
+
+    // Foto selesai gym (disimpan sebagai data URL, maks ~1 MB per foto).
+    match /foto/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000
+        && request.resource.data.data.matches('^data:(image/(jpeg|png|webp|gif)|application/pdf);base64,.*');
+      allow update: if false;
+      allow delete: if isAdmin() || (isStaff() && resource.data.by == request.auth.uid);
+    }
+
+    // Data karyawan & pengaturan aplikasi.
+    match /karyawan/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    match /pengaturan/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Semua yang lain ditolak.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
