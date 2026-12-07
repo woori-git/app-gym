@@ -1,0 +1,51 @@
+# Deploy otomatis ke Firebase setiap ada push ke branch main.
+# Butuh di GitHub (Settings → Secrets and variables → Actions):
+#   - Secret   FIREBASE_SERVICE_ACCOUNT : isi file JSON kunci service account
+#   - Variable FIREBASE_PROJECT_ID      : Project ID Firebase Anda
+name: Deploy ke Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Periksa pengaturan
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT belum diisi"; exit 1; fi
+          if [ -z "$PROJECT" ]; then echo "::error::Variable FIREBASE_PROJECT_ID belum diisi"; exit 1; fi
+          if grep -q "GANTI_DENGAN_API_KEY" public/firebase-config.js; then echo "::error::public/firebase-config.js belum diisi konfigurasi project"; exit 1; fi
+
+      - name: Tulis kredensial
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+
+      - name: Deploy hosting dan aturan Firestore
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --project "${{ vars.FIREBASE_PROJECT_ID }}" --non-interactive
+
+      - name: Hapus kredensial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

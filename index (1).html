@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0059c9">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Absensi Gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Absensi Gym Karyawan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brisk gym-floor clipboard, practical for HR.
+   IDEA: the gym clipboard — each session time is a tab on the board.
+   PICTURE: the live attendance board itself (session tabs + roster).
+   COLOUR+TYPE: chalk white / rubber black, plate red, blue, yellow; Plus Jakarta Sans, medium/semibold weights.
+   LAYOUT: tabs Absen / Laporan / Karyawan; board first, report charts stacked, tables scroll. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f3,#131416);--card:light-dark(#fff,#1c1d20);--ink:light-dark(#141518,#f1f1ee);--mute:light-dark(#62656c,#a3a6ad);--line:light-dark(#e2e2de,#2c2e33);--red:light-dark(#d7263d,#ff5267);--blue:light-dark(#1f4fd1,#6f93ff);--yel:#f2b705;--rub:light-dark(#141518,#0b0b0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Plus Jakarta Sans","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select{font:inherit;font-size:14px;color:inherit}
+@media(max-width:600px){input,select{font-size:16px}}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:650}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="locked" data-role="staff">
+<style>
+.top{background:linear-gradient(120deg,#0059c9 0%,#004aa8 100%);color:#fff;padding:18px max(4vw,16px) 0;border-top:5px solid;border-image:linear-gradient(90deg,#00c8f0,#00f040 60%,#91db00) 1}
+.top>div.wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(23px,3.7vw,35px);font-weight:700}.top h1 b{color:#a8ee1c}
+.brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.logo{display:inline-flex;flex:none;filter:drop-shadow(0 1px 3px rgba(0,25,80,.25))}.logo img{display:block;height:66px;width:auto}
+@media(max-width:600px){.logo img{height:50px}.brand{gap:12px}}
+.top p{margin:4px 0 0;color:#d5e4fb;font-size:13px}
+.stat{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 16px 6px 12px;margin-bottom:6px;line-height:1.2}
+.stat b{display:block;font-size:12px}.stat small{display:block;font-size:12px;color:#d5e4fb}
+.dot{position:relative;width:12px;height:12px;border-radius:50%;background:#f2b705;flex:none}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.7}80%,100%{transform:scale(2.6);opacity:0}}
+.stat[data-s=on] .dot{background:#3ee66b}.stat[data-s=off] .dot{background:#ff4d5e}.stat[data-s=off] .dot::after,.stat[data-s=local] .dot::after{animation:none}.stat[data-s=local] .dot{background:#f2b705}
+.tabs{display:flex;gap:4px;margin:18px 0 0;padding:5px;width:fit-content;max-width:100%;overflow-x:auto;background:rgba(0,20,70,.28);border:1px solid rgba(255,255,255,.18);border-radius:14px;scrollbar-width:none}
+.tabs a{flex:none;display:inline-flex;align-items:center;gap:8px;color:#e3ecfb;text-decoration:none;padding:0 18px;border-radius:10px;font-weight:700;min-height:44px;transition:background .15s,color .15s}
+.tabs a:hover{background:rgba(255,255,255,.12)}
+.tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current]{background:#fff;color:#0059c9;box-shadow:0 2px 8px rgba(0,30,90,.25)}
+.tabs a[aria-current] svg{stroke:#5fae00}
+.navbar{max-width:1240px;margin:0 auto;padding-bottom:16px}
+@media(max-width:600px){.tabs{width:100%}.tabs a{flex:1;justify-content:center;padding:0 10px;font-size:12px;flex-direction:column;gap:3px;min-height:60px;text-align:center;line-height:1.15;font-size:12px}}
+.note{font-size:12px;color:var(--mute)}.warn{background:light-dark(#fff4cc,#3a3010);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:12px;margin-bottom:16px}
+.hidden{display:none!important}
+</style>
+<header class="top"><div class="wrap">
+ <div class="brand"><span class="logo"><img src="logo.png" alt="Woori Consulting" width="166" height="66"></span><div><h1 id="h1" data-noi18n>Absensi Gym <b>Karyawan</b></h1><p><span id="hdrCo">PT. Woori Consulting &amp; Group</span> · <span id="hdrCount">71</span> karyawan aktif</p></div></div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="lockBtn hidden" id="instBtn" type="button" title="Pasang aplikasi di perangkat ini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Pasang</button><span class="whoB hidden" id="whoB"></span><span class="roleB" id="roleB" data-r="staff">Staff</span><button class="lockBtn hidden" id="lockBtn" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Keluar</button><div class="stat" id="stat" data-s="wait" role="status" aria-live="polite"><span class="dot"></span><span><b id="statT">Menghubungkan…</b><small id="statS">Memeriksa koneksi</small></span></div></div>
+</div><div class="navbar"><nav class="tabs" aria-label="Menu"><a href="#absen" data-v="absen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="lf">Absen latihan</span><span class="ls">Absen</span></a><a href="#laporan" data-v="laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lf">Laporan bulanan</span><span class="ls">Laporan</span></a><a href="#karyawan" data-v="karyawan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg><span class="lf">Data karyawan</span><span class="ls">Karyawan</span></a><a href="#pengaturan" data-v="pengaturan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lf">Pengaturan</span><span class="ls">Pengaturan</span></a></nav></div></header>
+
+<style>
+.lockBtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-weight:600;font-size:12px;margin-bottom:6px}
+.lockBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+body.locked main,body.locked .navbar,body.locked #localWarn,body.locked #lockBtn{display:none!important}
+#lock{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:20px;background:linear-gradient(140deg,#0059c9,#003f91);overflow:auto}
+body.locked #lock{display:grid}
+.lk{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,20,70,.45);display:grid;gap:14px}
+.lk img{height:58px;width:auto;justify-self:start}.lk h2{font-size:23px}.lk p{margin:0;color:var(--mute);font-size:13px}
+.lk label{display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+.pw{position:relative}.pw input{width:100%;padding-right:84px}.pw button{position:absolute;right:4px;top:4px;bottom:4px;border:0;background:none;color:var(--blue);font-weight:600;cursor:pointer;padding:0 12px;border-radius:8px}
+.lk .err{color:var(--red);font-size:12px;min-height:20px}.lk .btn{width:100%}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+</style>
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="lkTitle"><form class="lk" id="lkForm" autocomplete="on">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><img src="logo.png" alt="Woori Consulting" width="146" height="58"><select id="lkLang" data-noi18n aria-label="Bahasa / Language / 언어" style="min-height:40px;font-size:12px"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ko">한국어</option></select></div>
+ <h2 id="lkTitle">Masuk ke Absensi Gym</h2>
+ <p id="lkText">Memeriksa pengaturan keamanan…</p>
+ <label id="lkLN" class="hidden">Nama lengkap<input id="lkName" maxlength="60" autocomplete="name"></label>
+ <label id="lkLU" class="hidden">Username<input id="lkUser" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+ <label id="lkL1" class="hidden">Password<span class="pw"><input type="password" id="lkPw" autocomplete="current-password" maxlength="128"><button type="button" data-show="lkPw">Lihat</button></span></label>
+ <label id="lkL2" class="hidden">Ulangi password<span class="pw"><input type="password" id="lkPw2" autocomplete="new-password" maxlength="128"><button type="button" data-show="lkPw2">Lihat</button></span></label>
+ <div id="lkMeterW" class="hidden"><div class="meter"><i id="lkMeter"></i></div><div class="note" id="lkHint" style="margin-top:4px">Minimal 8 karakter, berisi huruf dan angka.</div></div>
+ <div class="err" id="lkErr" aria-live="assertive"></div>
+ <button class="btn pri hidden" id="lkGo">Masuk</button>
+ <button type="button" class="btn hidden" id="lkSkip">Lewati untuk sekarang</button>
+</form></div>
+<div id="localWarn" class="band hidden" style="padding-bottom:0"><div class="wrap warn">Mode lokal: penyimpanan bersama tidak tersedia di tampilan ini, jadi absensi hanya tersimpan di browser ini.</div></div>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:18px}
+.ctl label{display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+.slots{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 16px}
+.slot{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 20px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:19px}
+.slot small{font-size:12px;font-weight:600;color:var(--mute)}
+.slot .n{min-width:26px;height:26px;border-radius:13px;background:var(--yel);color:#141518;font-size:12px;display:grid;place-content:center;padding:0 6px}
+.slot.on{background:var(--red);border-color:var(--red);color:#fff}.slot.on small{color:#ffe1e5}
+.slot .x{display:none;position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;border:0;background:var(--rub);color:#fff;font-size:14px;cursor:pointer;line-height:1}
+.slots.edit .slot .x{display:grid;place-content:center}
+.slotAdd{display:none;gap:8px;align-items:center}.slots.edit .slotAdd{display:inline-flex}
+.btnSm{min-height:44px;padding:0 14px;border-radius:10px;border:1px dashed var(--mute);background:none;cursor:pointer;font-weight:650;color:var(--mute)}
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.roster{max-height:560px;overflow-y:auto;margin:10px -6px 0;padding:0 6px}
+.grp{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line)}
+.gh{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;border:0;background:none;cursor:pointer;text-align:left;padding:0 4px;font-weight:700}
+.cv{display:inline-block;width:18px;font-size:19px;line-height:1;color:var(--mute);transition:transform .15s}.dep.open .cv{transform:rotate(90deg)}
+.gn{flex:1}.gc{font-size:12px;font-weight:700;color:var(--mute);background:light-dark(#f0f0ed,#26282c);border-radius:999px;padding:3px 10px;white-space:nowrap}.gc.on{background:var(--red);color:#fff}
+.ga{flex:none;min-height:36px;border:1px solid var(--line);background:none;border-radius:8px;padding:0 10px;font-size:12px;font-weight:650;cursor:pointer;color:var(--mute)}.ga:disabled{opacity:.4;cursor:default}
+.dl{padding:4px 0 8px}
+.emp{display:flex;gap:12px;align-items:center;padding:8px 6px;border-radius:10px;cursor:pointer;min-height:48px}
+.emp:hover{background:light-dark(#f2f2ef,#24262a)}.emp input{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
+.emp .nm{font-weight:650;line-height:1.25}.emp .jb{font-size:12px;color:var(--mute);line-height:1.3}
+.emp .tag{margin-left:auto;flex:none;font-size:12px;background:light-dark(#e8edff,#22305e);color:var(--ink);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.sel h2{font-size:24px}.big{font-size:49px;font-weight:700;line-height:1;color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;max-height:260px;overflow-y:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;background:light-dark(#f0f0ed,#26282c);border-radius:999px;padding:4px 6px 4px 12px;font-size:12px}
+.chip button{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:50%;color:var(--mute);font-size:16px;line-height:1}
+.row{display:flex;flex-wrap:wrap;gap:8px}.full{width:100%}
+.day{margin-top:22px}.day h3{font-size:19px;margin-bottom:8px}
+.sess{display:grid;grid-template-columns:120px 60px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.sess{cursor:pointer;border-radius:10px;padding-inline:8px;transition:background .15s}.sess:hover,.sess:focus-visible{background:light-dark(#eef3fc,#1f2633)}.sess.cur{background:light-dark(#e6eefc,#1d2c4f);box-shadow:inset 3px 0 0 #0059c9}
+.pn{display:block}.pc{display:block;font-style:italic;color:var(--ink);margin-top:3px}.pm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pm:empty{display:none}.pm .badge{margin-left:0}.sess .p .cam{margin:6px 0 0}
+.opn{display:block;font-size:11px;font-weight:600;color:#0059c9;margin-top:4px}
+.sess .h{font-weight:700;font-size:17px;white-space:nowrap}.sess .c{font-weight:700;color:var(--red);text-align:right;white-space:nowrap}.sess .p{font-size:12px;color:var(--mute)}
+@media(max-width:600px){.sess{grid-template-columns:100px 50px}.sess .p{grid-column:1/-1}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--rub);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}.top{padding-top:max(14px,env(safe-area-inset-top))}.lockb{background:light-dark(#fff3cf,#3a3112)!important;color:light-dark(#7a5600,#f2c84b)!important}.jnadd{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.jnadd input{flex:1 1 180px}.jnadd.hidden{display:none}#jnSel{font-weight:600}.jnc{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:13px;color:var(--ink);font-family:inherit}.jnc.on{background:var(--indigoc);border-color:var(--indigoc);color:#fff}.jnc:disabled{opacity:.5;cursor:default}#si-jn .sic,#rp-jn .sic,#mi-jn .sic{color:var(--indigoc);background:var(--indigob)}.srow .jnm{color:var(--indigoc);font-weight:600}
+.rlist .rpb{padding-top:12px}
+.rlist .kpis{margin:4px 0 0}.rlist .fig{min-height:260px}
+#rp-sum .sic{color:var(--bluec);background:var(--blueb)}#rp-day .sic{color:var(--greenc);background:var(--greenb)}#rp-ses .sic{color:var(--orangec);background:var(--orangeb)}#rp-dep .sic{color:var(--indigoc);background:var(--indigob)}#rp-tr .sic{color:var(--purplec);background:var(--purpleb)}#rp-tren .sic{color:var(--tealc);background:var(--tealb)}#rp-ph .sic{color:var(--pinkc);background:var(--pinkb)}#rp-rek .sic{color:var(--amberc);background:var(--amberb)}
+@media(min-width:601px){.rlist .rpb{padding-left:88px}}
+@media(max-width:600px){.rlist .rpb{padding:10px 12px 14px}.rlist .fig{min-height:220px}.rlist .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.rlist .kpi{padding:10px 12px}.rlist .kpi .v{font-size:26px!important}.rlist .kpi .l{font-size:12px}}
+
+@media(max-width:600px){
+ #mAbsen.mlist{border:0;background:none;overflow:visible;border-radius:0}
+ .mlist .ga{min-height:32px;padding:0 8px;font-size:11px}.mlist .gh{min-height:46px}.mlist .gc{font-size:11px}
+ .mlist #selChips:empty+*{display:none}
+ .mlist .mi{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+ .mlist .mi .msum{min-height:0;padding:10px 12px;cursor:default;pointer-events:none;gap:10px}
+ .mlist .mi .msum .sic{width:32px;height:32px;border-radius:9px}.mlist .mi .msum .sic svg{width:17px;height:17px}
+ .mlist .mi .msum small,.mlist .mi .chev{display:none}
+ .mlist .mi .msum .st b{font-size:14px}
+ .mlist .mi .mbd{display:block!important;border-top:0;padding:0 12px 12px}
+ .mlist .mi.open .msum{background:none}
+ .mlist .mi.dim{display:none}
+ .mlist .mhint{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--mute);font-size:13px;margin-bottom:10px}
+ .mlist #blkSlot>.note{display:none}
+ .mlist #blkDate{margin:0}.mlist #blkDate label{font-size:0;gap:0}.mlist #blkDate label input{font-size:16px}.mlist #aDayInfo{display:none}
+ .mlist .slots{padding:2px 0 0}.mlist .slot{min-height:44px;padding:0 12px;font-size:16px}
+ .mlist .chips{margin:0 0 8px;max-height:120px}
+ .mlist #blkRoster .ctl{margin:0;gap:8px}.mlist #blkRoster .ctl label{font-size:0}.mlist #blkRoster .ctl label input,.mlist #blkRoster .ctl label select{font-size:16px}
+ .mlist .trs{margin-top:0}.mlist .trc{min-height:40px}
+ .mlist #blkNote label{margin-top:0!important}
+ .mlist .foto{margin-top:0;border-top:0;padding-top:0}.mlist .foto .fh>.note{display:none}.mlist .upb{width:100%;justify-content:center;min-height:44px}
+ .mlist #mDel{margin:4px 0 10px}.mlist #mDel .btn{width:100%;min-height:42px;background:none}
+ .msave #btnClear,.msave #btnDel{display:none!important}
+ .msave{padding:8px 12px}.msave #btnSave{min-height:50px;font-size:15px}
+ body.msv{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+}
+
+@media(max-width:600px){
+ .tabs a[data-v=absen]{--nc:var(--greenc);--nb:var(--greenb)}.tabs a[data-v=laporan]{--nc:var(--orangec);--nb:var(--orangeb)}
+ .tabs a[data-v=karyawan]{--nc:var(--bluec);--nb:var(--blueb)}.tabs a[data-v=pengaturan]{--nc:var(--purplec);--nb:var(--purpleb)}
+ .navbar .tabs a svg,.navbar .tabs a[aria-current] svg{stroke:var(--nc)}
+ .navbar .tabs a[aria-current]{background:var(--nb);color:var(--nc)}
+}
+
+.dlist{margin-top:4px}
+.srow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;min-height:64px}
+.srow:first-child{border-top:0}.srow:hover,.srow:focus-visible{background:light-dark(#f6f8fc,#202226)}
+.srow.cur{background:light-dark(#e9f0fd,#1d2c4f);box-shadow:inset 3px 0 0 #0059c9}
+.srow .st b{font-size:15px}.srow .st b em{font-style:normal;font-weight:500;font-size:12px;color:var(--mute);margin-left:4px}
+.srow .sm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;color:var(--ink);font-size:12px;margin-top:2px}
+.srow .sm .cam{margin:0;font-size:12px}.dot2{margin:0 6px;color:var(--mute)}
+.srow .snm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.srow .sv{display:grid;justify-items:end;line-height:1.1;max-width:none}.srow .sv b{font-size:20px;color:var(--red);font-weight:700}.srow .sv b.z{color:var(--mute)}.srow .sv small{font-size:11px;color:var(--mute)}
+.mi .mbd .dlist{border:1px solid var(--line)}
+
+.mlist{display:none}body.locked .msave{display:none!important}
+.mi .msum{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;min-height:62px}
+.mi .msum:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.mi.open .msum{background:light-dark(#f6f8fc,#202226)}.mi.open .chev{transform:rotate(90deg)}
+.mi .mbd{padding:12px 12px 16px;border-top:1px dashed var(--line)}.mi:not(.open) .mbd{display:none}
+.mi.dim .st b,.mi.dim .sic{opacity:.55}
+.mi .sv b{color:#0059c9;font-weight:700}
+.mi .mbd .card{border:0;padding:0;background:none}.mi .mbd .day{margin-top:0}.mi .mbd #dayTitle{display:none}
+.mi .mbd .roster{margin-top:6px}
+.msave{position:fixed;left:0;right:0;bottom:calc(71px + env(safe-area-inset-bottom));z-index:14;background:var(--card);border-top:1px solid var(--line);padding:8px 12px;box-shadow:0 -4px 14px rgba(0,30,90,.08)}
+.msave .row{margin-top:0!important}.msave #selState{margin-top:4px!important;font-size:12px}.msave #btnDel{margin-top:6px!important;min-height:40px}
+@media(max-width:600px){
+ .mlist{display:block;margin-bottom:8px}
+ #v-absen .board{display:block}#v-absen .board>.card.sel{display:none}
+ .mhide{display:none!important}
+ body.msv{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+ body.msv #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+
+.tabs .ls{display:none}
+@media(max-width:600px){
+ .navbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,30,90,.12)}
+ .tabs{width:100%;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-radius:0;background:transparent;gap:4px}
+ .tabs a{flex:1 1 0;flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:0 4px;border-radius:12px;color:var(--mute);font-size:11px;font-weight:600;line-height:1.1;text-align:center}
+ .tabs a:hover{background:none}
+ .tabs a[aria-current]{background:light-dark(#e9f0fd,#1d2c4f);color:#0059c9;box-shadow:none}
+ .tabs a[aria-current] svg{stroke:#0059c9}
+ .tabs svg{width:24px;height:24px}
+ .tabs .lf{display:none}.tabs .ls{display:block}
+ body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .top{padding-bottom:14px}
+}
+
+.trs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.trc{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+.trc .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:light-dark(#e9f0fd,#1d2c4f);color:#0059c9;font-size:13px;font-weight:700}
+.trc small{font-size:11px;color:var(--mute);font-weight:500}
+.trc.on{border-color:#0059c9;background:#0059c9;color:#fff}.trc.on small{color:#d5e4fb}.trc.on .av{background:#a8ee1c;color:#10350a}
+.trc:disabled{opacity:.5;cursor:default}
+
+.whoB{display:inline-flex;align-items:center;min-height:32px;font-size:13px;font-weight:600;color:#fff;margin-bottom:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.arow .un{flex:1;min-width:0}.arow .un b{display:block;font-size:14px;font-weight:600}.arow .un small{color:var(--mute);font-size:12px}
+.roleB{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:6px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.roleB[data-r=super]{background:#a8ee1c;color:#10350a;border-color:#a8ee1c}.roleB[data-r=admin]{background:#fff;color:#0059c9;border-color:#fff}
+body[data-role=staff] [data-min=admin],body[data-role=staff] [data-min=super],body[data-role=admin] [data-min=super],body[data-role=view] [data-min]{display:none!important}
+.perm{font-size:13px;margin-top:4px}.perm th,.perm td{text-align:center;padding:8px}.perm th:first-child,.perm td:first-child{text-align:left}.perm td{color:var(--mute)}.perm td:first-child{color:var(--ink)}
+.uh{font-size:14px;font-weight:600;margin:16px 0 6px}
+.urow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.urow img{width:32px;height:32px;border-radius:50%;flex:none}
+.urow .un{flex:1;min-width:0}.urow .un b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.urow .un small{color:var(--mute);font-size:12px}
+.rtag{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:light-dark(#eef1f6,#26282c);color:var(--mute)}
+.rtag.super{background:#e8f9cc;color:#2c5c00}.rtag.admin{background:#e3ecff;color:#0047a3}.rtag.staff{background:#fff3cf;color:#7a5600}
+
+.foto{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.upb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;background:var(--blue);color:#fff;font-weight:600;font-size:13px;cursor:pointer;position:relative;overflow:hidden}
+.upb svg,.cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.upb input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.upb.busy{opacity:.6;pointer-events:none}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-top:10px}
+.ft{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:light-dark(#eef1f6,#26282c);border:0;padding:0;cursor:zoom-in;display:block}
+.ft img{width:100%;height:100%;object-fit:cover;display:block}
+.ft.pdf{display:grid;place-content:center;font-weight:700;color:var(--red);text-decoration:none;cursor:pointer;font-size:13px}
+.fw{position:relative}.fx{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--rub);color:#fff;cursor:pointer;font-size:14px;line-height:1;z-index:1}
+.fw .pend{position:absolute;left:4px;bottom:4px;background:var(--yel);color:#141518;font-size:11px;font-weight:700;border-radius:5px;padding:0 5px}
+.cam{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:600;font-size:12px;margin-left:6px;white-space:nowrap}
+.sthumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sthumbs .ft{width:52px;height:52px;aspect-ratio:auto}
+.gday{padding:10px 0;border-top:1px solid var(--line)}.gday:first-child{border-top:0}.gday b{font-size:13px}.gday .note{margin-left:6px}
+#lb{position:fixed;inset:0;z-index:30;background:rgba(5,10,25,.92);display:grid;place-items:center;padding:56px 12px 40px}
+#lb.hidden{display:none}#lb img{max-width:100%;max-height:calc(100dvh - 120px);border-radius:10px;object-fit:contain}
+#lbX{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:24px;cursor:pointer}
+#lbCap{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;color:#dfe6f3;font-size:13px}
+
+.lbl{display:none}
+@media(max-width:600px){
+ .elist thead{display:none}.elist,.elist tbody,.elist tfoot{display:block;width:100%}
+ .elist tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:1px;padding:10px 2px;border-bottom:1px solid var(--line);align-items:center}
+ .elist td{display:block;border:0;padding:0;text-align:left;white-space:normal!important}
+ .elist .c-no{display:none}
+ .elist .c-nm{grid-column:1;grid-row:1;font-size:14px;font-weight:600}
+ .elist .c-nik{grid-column:1;grid-row:2;font-size:12px;color:var(--mute)}
+ .elist .c-jb{grid-column:1;grid-row:3;font-size:12px;color:var(--mute)}
+ .elist .c-dv{grid-column:1;grid-row:4;font-size:12px;color:var(--mute)}
+ .elist .c-tot{grid-column:2;grid-row:1/3;text-align:right;font-size:19px;font-weight:700;line-height:1.1}
+ .elist .c-tot .lbl{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+ .elist .c-act{grid-column:2;grid-row:3/5;justify-self:end}
+ .elist tr:has(.c-act):not(:has(.c-tot)) .c-act{grid-row:1/5}
+ .elist .c-foot .c-tot{grid-row:1}.elist .c-foot .c-tot .lbl{display:none}
+ .mx .c-nik,.mx .c-jb,.mx .c-dv{display:none}.mx .c-nm{position:sticky;left:0;z-index:1;background:var(--card);min-width:130px;max-width:150px;white-space:normal!important;box-shadow:1px 0 0 var(--line)}
+ .frm input{flex:1 1 100%}.frm .btn{flex:1 1 auto}
+ .ctl>label{flex:1 1 100%!important}
+ .sess{grid-template-columns:minmax(0,1fr) auto}.sess .h{font-size:16px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:12px}.kpi .v{font-size:28px}
+ .roster{max-height:none;overflow:visible;margin:10px 0 0;padding:0}
+ .card{padding:14px}.band{padding:18px 14px}
+ .ctl>.btn{flex:1 1 auto}
+ .sel .big{font-size:40px}
+ .slot{min-height:46px;padding:0 14px;font-size:17px}
+ .bar{grid-template-columns:minmax(70px,34%) minmax(0,1fr) auto}
+ .divs .dv{font-size:12px;padding:6px 10px}
+ .top{padding:14px 14px 0}.navbar{padding-bottom:12px}
+ .stat{padding:5px 12px 5px 10px}
+ #toast{left:12px;right:12px;transform:none;text-align:center}
+ dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.dlg{padding:16px}
+}
+
+</style>
+<main>
+<section id="v-absen" class="band"><div class="wrap">
+ <div class="slist mlist" id="mAbsen"></div>
+ <div class="ctl" id="blkDate">
+  <label>Tanggal latihan<input type="date" id="aDate"></label>
+  <div class="note" id="aDayInfo" style="padding-bottom:12px"></div>
+ </div>
+ <div id="blkSlot"><div class="note" style="margin-bottom:2px">Pilih sesi latihan (angka kuning = jumlah peserta tercatat)</div>
+ <div class="slots" id="slotWrap"><div id="slots" style="display:contents"></div><span class="slotAdd"><input type="time" id="newTime" step="900" aria-label="Jam sesi baru" style="width:140px"><button class="btn pri" id="btnAddT">Tambah</button></span><button class="btnSm" id="btnEditT" data-min="admin">Atur jam sesi</button></div></div>
+ <div class="board">
+  <div class="card" id="blkRoster">
+   <div class="ctl" style="margin:0">
+    <label style="flex:2 1 200px">Cari karyawan<input id="aQ" type="search" placeholder="Nama, NIK atau jabatan"></label>
+    <label style="flex:1 1 160px">Departemen<select id="aDiv"></select></label>
+   </div>
+   <div class="roster" id="roster"></div>
+  </div>
+  <div class="card sel">
+   <div id="blkSelHead"><div class="note mhide">Peserta sesi</div>
+   <h2 id="selTitle" class="mhide">—</h2>
+   <div class="mhide" style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span class="big" id="selN">0</span><span class="note">orang dipilih</span></div>
+   <div class="chips" id="selChips"></div></div>
+   <div id="blkTr"><div class="note mhide" style="font-weight:600;margin-top:4px">Trainer</div><div class="trs" id="trList"></div></div>
+   <div id="blkJn"><div class="note mhide" style="font-weight:600;margin-top:12px">Jenis latihan</div><select id="jnSel" aria-label="Jenis latihan" style="width:100%"></select>
+   <div class="jnadd hidden" id="jnAdd"><input id="jnAddIn" maxlength="40" placeholder="Nama jenis latihan baru" aria-label="Nama jenis latihan baru"><button type="button" class="btn pri" id="jnAddOk">Tambah</button><button type="button" class="btn" id="jnAddX">Batal</button></div></div>
+   <div id="blkNote"><label class="note" style="display:grid;gap:4px;font-weight:600;margin-top:10px"><span class="mhide">Catatan</span><input id="aNote" placeholder="mis. leg day"></label></div>
+   <div class="foto" id="fotoBox">
+    <div class="fh"><span class="note" style="font-weight:600">Foto selesai gym</span><label class="upb hidden" id="upBtn" data-min="staff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Tambah foto</span><input type="file" id="upIn" accept="image/*,application/pdf" multiple></label></div>
+    <div class="fgrid" id="fGrid"></div><div class="note" id="fNote"></div>
+   </div>
+   <div id="blkSave"><div class="row" style="margin-top:14px">
+    <button class="btn pri" id="btnSave" data-min="staff" style="flex:1">Simpan absensi</button>
+    <button class="btn" id="btnClear" data-min="staff">Kosongkan</button>
+   </div>
+   <button class="btn full hidden" id="btnDel" data-min="admin" style="margin-top:8px;color:var(--red)">Hapus sesi ini</button>
+   <div class="note" id="selState" style="margin-top:8px"></div></div>
+  </div>
+ </div>
+ <div class="day" id="blkDay"><h3 id="dayTitle">Sesi hari ini</h3><div id="dayList"></div></div>
+</div></section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .v{font-size:clamp(30px,4.3vw,40px);font-weight:700;line-height:1}.kpi .l{font-size:12px;color:var(--mute);margin-top:4px}
+.kpi:first-child{background:var(--red);border-color:var(--red);color:#fff}.kpi:first-child .l{color:#ffe1e5}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.card h3{font-size:19px}.card .sub{font-size:12px;color:var(--mute);margin:2px 0 10px}
+.bars{display:grid;gap:7px}.bar{display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:12px}
+.bar .tr{height:22px;background:light-dark(#efefec,#26282c);border-radius:6px;overflow:hidden}.bar .f{height:100%;border-radius:6px;background:var(--blue)}
+.bar .k{text-align:right;font-weight:650;white-space:nowrap}.bar .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:700;white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx td,.mx th{padding:6px 5px;text-align:center;font-size:12px}.mx td.l,.mx th.l{text-align:left;white-space:nowrap}
+.mx td.x{background:light-dark(#ffe1e5,#4a1720);font-weight:700;color:var(--red)}.mx .we{background:light-dark(#f4f4f1,#202124)}
+.tot{font-weight:700;color:var(--red)}
+</style>
+<section id="v-laporan" class="band hidden"><div class="wrap">
+ <div class="ctl">
+  <label>Bulan laporan<input type="month" id="rMonth"></label>
+  <label>Departemen<select id="rDiv"></select></label>
+  <button class="btn" id="btnCsv">Unduh rekap (CSV)</button>
+  <button class="btn" id="btnCopy">Salin rekap</button>
+ </div>
+ <h2 id="rTitle" style="font-size:clamp(24px,3.5vw,35px);margin-bottom:14px"></h2>
+ <div class="slist rlist">
+  <details class="si rp" id="rp-sum" open><summary><span class="sn">1</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="st"><b>Ringkasan</b><small>Angka utama bulan ini</small></span><span class="sv" id="rv-sum"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="kpis" id="kpis"></div></div></details>
+  <details class="si rp" id="rp-day"><summary><span class="sn">2</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="st"><b>Kehadiran harian</b><small>Jumlah karyawan hadir per tanggal</small></span><span class="sv" id="rv-day"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="fig" id="figDay"><svg></svg></div></div></details>
+  <details class="si rp" id="rp-ses"><summary><span class="sn">3</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="st"><b>Per sesi latihan</b><small>Total peserta per jam sesi dalam sebulan</small></span><span class="sv" id="rv-ses"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="bars" id="barHour"></div></div></details>
+  <details class="si rp" id="rp-dep"><summary><span class="sn">4</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg></span><span class="st"><b>Per departemen</b><small>Total kehadiran · karyawan aktif / jumlah karyawan</small></span><span class="sv" id="rv-dep"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="bars" id="barDiv"></div></div></details>
+  <details class="si rp" id="rp-tr"><summary><span class="sn">5</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span><span class="st"><b>Per trainer</b><small>Jumlah sesi · total peserta per trainer bulan ini</small></span><span class="sv" id="rv-tr"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="bars" id="barTr"></div></div></details>
+  <details class="si rp" id="rp-jn"><summary><span class="sn">6</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="st"><b>Per jenis latihan</b><small>Jumlah sesi · total peserta per jenis latihan</small></span><span class="sv" id="rv-jn"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="bars" id="barJn"></div></div></details>
+  <details class="si rp" id="rp-tren"><summary><span class="sn">7</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><span class="st"><b>Tren 12 bulan</b><small>Total kehadiran per bulan</small></span><span class="sv" id="rv-tren"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="fig" id="figTrend" style="min-height:220px"><svg></svg></div></div></details>
+  <details class="si rp" id="rp-ph"><summary><span class="sn">8</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span class="st"><b>Foto sesi</b><small>Semua foto selesai gym bulan ini</small></span><span class="sv" id="rv-ph"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div class="sub" id="galSub" style="margin-top:8px"></div><div id="gal"></div></div></details>
+  <details class="si rp" id="rp-rek"><summary><span class="sn">9</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/></svg></span><span class="st"><b>Rekap kehadiran per karyawan</b><small>Total hadir setiap karyawan, bisa dirinci per tanggal</small></span><span class="sv" id="rv-rek"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb rpb"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:6px"><div class="sub" id="recSub" style="margin:0"></div>
+  <label class="note" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rMx" style="width:20px;height:20px;min-height:0;accent-color:var(--red)"> Tampilkan rincian per tanggal</label></div>
+  <div class="note mxHint hidden" id="mxHint">← → geser tabel ke samping untuk melihat semua tanggal</div><div class="scroll" id="recWrap"></div></div></details>
+ </div>
+</div></section>
+
+<style>
+.divs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.dv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;cursor:pointer;min-height:40px;font-family:inherit;color:var(--ink)}.dv:hover{border-color:#0059c9}.dv.on{background:#0059c9;border-color:#0059c9;color:#fff}.dv.on b{color:#a8ee1c}.dv b{font-size:16px;margin-right:6px}
+.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
+.add label{display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+.lnk{border:0;background:none;color:var(--red);cursor:pointer;font-weight:700;min-height:32px}
+</style>
+<section id="v-karyawan" class="band hidden"><div class="wrap">
+ <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px"><h2 style="font-size:clamp(24px,3.5vw,35px)"><span id="kTotal">71</span> karyawan aktif</h2><span class="note" id="kSub"></span></div>
+ <div class="divs" id="kDivs"></div>
+ <div class="ctl"><label style="flex:1 1 260px">Cari<input id="kQ" type="search" placeholder="Nama, NIK, jabatan atau divisi"></label></div>
+ <div class="card"><div class="scroll"><table class="elist"><thead><tr><th class="n">No</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th class="n">Total hadir</th><th></th></tr></thead><tbody id="kBody"></tbody></table></div></div>
+ <p class="note" style="margin-top:12px">Untuk menambah, mengubah atau menonaktifkan karyawan dan departemen, buka menu <a href="#pengaturan">Pengaturan</a> atau klik <b>Edit</b> di tabel.</p>
+</div></section>
+
+<style>
+.sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}@media(max-width:820px){.sg{grid-template-columns:minmax(0,1fr)}}
+.sg .card h3{font-size:19px;margin-bottom:2px}.frm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.frm input{flex:1 1 180px}
+.dpl{margin-top:10px}.dpr{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.dpr input{flex:1;min-width:0}.dpr .cnt{flex:none;width:44px;text-align:right;font-size:12px;color:var(--mute);white-space:nowrap}
+@media(max-width:600px){.dpr{flex-wrap:wrap}.dpr input{flex:1 1 calc(100% - 46px)}.dpr .cnt{margin-right:auto;text-align:left}}
+.ib{flex:none;width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;line-height:1}.ib:disabled{opacity:.35;cursor:default}
+.ib.del{color:var(--red)}.ib.ok{background:var(--blue);border-color:var(--blue);color:#fff}
+.tchip{display:inline-flex;align-items:center;gap:4px;background:light-dark(#eef3ff,#22305e);border-radius:999px;padding:4px 4px 4px 14px;font-weight:700;font-size:17px}
+.tchip button{border:0;background:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--mute);font-size:16px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:light-dark(#eee,#333);color:var(--mute);margin-left:6px;white-space:nowrap}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,20,60,.45)}
+.dlg{padding:20px;display:grid;gap:12px}.dlg h3{font-size:23px}.dlg label{display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+.dlg .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px}.dlg .ck input{width:22px;height:22px;min-height:0;accent-color:var(--blue)}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.dlg .acts .sp{flex:1}
+</style>
+<style>
+.slist{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.si{border-top:1px solid var(--line)}.si:first-child{border-top:0}
+.si summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:64px}
+.si summary::-webkit-details-marker{display:none}
+.si summary:hover{background:light-dark(#f6f8fc,#202226)}
+.sn{flex:none;width:22px;font-size:12px;font-weight:700;color:var(--mute);text-align:center}
+.sic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--ib,light-dark(#e9f0fd,#1d2c4f));color:var(--ic,#0059c9)}
+:root{--bluec:light-dark(#0059c9,#7fa8ff);--blueb:light-dark(#e6effd,#1c2e52);--orangec:light-dark(#e0700b,#ffae5c);--orangeb:light-dark(#fff0e1,#3d2a14);--greenc:light-dark(#2a9a3c,#6fd383);--greenb:light-dark(#e5f6e7,#173521);--purplec:light-dark(#7a4fd4,#b49bff);--purpleb:light-dark(#f0eafd,#2d2347);--amberc:light-dark(#b17f00,#f2c84b);--amberb:light-dark(#fff6d3,#3a3112);--pinkc:light-dark(#d3306b,#ff86b0);--pinkb:light-dark(#fde7ef,#45192a);--tealc:light-dark(#0f8a8a,#5fd1cf);--tealb:light-dark(#dff4f3,#14353a);--indigoc:light-dark(#3f51c8,#94a2ff);--indigob:light-dark(#e8ebfc,#20264a);--redc:light-dark(#d7263d,#ff7a8a);--redb:light-dark(#fde6e9,#46181f);--slatec:light-dark(#4b5b73,#a9b6c9);--slateb:light-dark(#ebeff5,#262d38);}#mi-date .sic{color:var(--bluec);background:var(--blueb)}#mi-sesi .sic{color:var(--orangec);background:var(--orangeb)}#mi-pes .sic{color:var(--greenc);background:var(--greenb)}#mi-tr .sic{color:var(--purplec);background:var(--purpleb)}#mi-note .sic{color:var(--amberc);background:var(--amberb)}#mi-foto .sic{color:var(--pinkc);background:var(--pinkb)}#mi-day .sic{color:var(--tealc);background:var(--tealb)}#si-co .sic{color:var(--bluec);background:var(--blueb)}#si-lang .sic{color:var(--tealc);background:var(--tealb)}#si-jam .sic{color:var(--orangec);background:var(--orangeb)}#si-tr .sic{color:var(--purplec);background:var(--purpleb)}#si-dep .sic{color:var(--indigoc);background:var(--indigob)}#si-kar .sic{color:var(--greenc);background:var(--greenb)}#si-sec .sic{color:var(--redc);background:var(--redb)}#si-me .sic{color:var(--slatec);background:var(--slateb)}#si-usr .sic{color:var(--amberc);background:var(--amberb)}.srow .sic{color:var(--orangec);background:var(--orangeb)}.srow.cur .sic{color:#fff;background:#e0700b}
+
+.sic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.st{flex:1;min-width:0;display:grid}.st b{font-size:15px;font-weight:600}.st small{font-size:12px;color:var(--mute);line-height:1.35}
+.sv{flex:none;max-width:38%;font-size:12px;color:var(--mute);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{flex:none;font-size:20px;color:var(--mute);transition:transform .15s;width:14px;text-align:center}
+.si[open] .chev{transform:rotate(90deg)}.si[open] summary{background:light-dark(#f6f8fc,#202226)}
+.sb{padding:4px 16px 18px 16px;border-top:1px dashed var(--line)}
+@media(min-width:601px){.sb{padding-left:88px}}
+@media(max-width:600px){.si summary{gap:10px;padding:12px}.sn{display:none}.sv{max-width:32%}}
+</style>
+<section id="v-pengaturan" class="band hidden"><div class="wrap">
+ <h2 style="font-size:clamp(24px,3.5vw,35px);margin-bottom:6px">Pengaturan</h2>
+ <p class="note" style="margin:0 0 16px">Semua perubahan langsung tersimpan dan terlihat oleh semua pengguna aplikasi. Riwayat absensi tetap aman saat data karyawan atau departemen diubah.</p>
+ <div class="slist">
+  <details class="si" id="si-co" data-min="admin"><summary><span class="sn">1</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg></span><span class="st"><b>Perusahaan</b><small>Nama yang tampil di header</small></span><span class="sv" id="sv-co"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><form class="frm" id="coForm"><input id="coName" aria-label="Nama perusahaan" maxlength="80"><button class="btn pri">Simpan</button></form></div></details>
+  <details class="si" id="si-lang" data-min="admin"><summary><span class="sn">2</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="st"><b>Bahasa</b><small>Bahasa tampilan untuk perangkat ini</small></span><span class="sv" id="sv-lang"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><div class="frm"><select id="langSel" data-noi18n aria-label="Bahasa / Language / 언어" style="flex:1 1 200px"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ko">한국어</option></select></div></div></details>
+  <details class="si" id="si-jam" data-min="admin"><summary><span class="sn">3</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="st"><b>Jam sesi latihan</b><small>Tombol sesi di halaman absen</small></span><span class="sv" id="sv-jam"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><div class="row" id="tList"></div>
+   <div class="frm"><input type="time" id="tNew" step="900" aria-label="Jam sesi baru"><button class="btn pri" id="tAdd">Tambah jam</button></div></div></details>
+  <details class="si" id="si-tr" data-min="admin"><summary><span class="sn">4</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg></span><span class="st"><b>Trainer</b><small>Daftar trainer yang bisa dipilih saat absen</small></span><span class="sv" id="sv-tr"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><div class="dpl" id="trSet"></div>
+   <form class="frm" id="trForm"><input id="trNew" placeholder="Nama trainer" maxlength="40" aria-label="Nama trainer"><select id="trLvl" aria-label="Level" style="flex:0 1 150px"><option value="Manager">Manager</option><option value="Staff" selected>Staff</option></select><button class="btn pri">Tambah trainer</button></form></div></details>
+  <details class="si" id="si-jn" data-min="admin"><summary><span class="sn">5</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="st"><b>Jenis latihan</b><small>Pilihan jenis latihan saat absen</small></span><span class="sv" id="sv-jn"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><div class="dpl" id="jnSet"></div>
+   <form class="frm" id="jnForm"><input id="jnNew" placeholder="Nama jenis latihan" maxlength="40" aria-label="Nama jenis latihan"><button class="btn pri">Tambah jenis latihan</button></form></div></details>
+  <details class="si" id="si-dep" data-min="admin"><summary><span class="sn">6</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="st"><b>Departemen</b><small>Tambah, ganti nama dan atur urutan departemen</small></span><span class="sv" id="sv-dep"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><p class="note" style="margin:10px 0 4px">Ubah nama langsung di kolomnya lalu klik ✓. Urutan di sini dipakai di semua daftar. Departemen hanya bisa dihapus jika sudah kosong.</p><div class="dpl" id="dList"></div>
+  <form class="frm" id="dForm"><input id="dNew" placeholder="Nama departemen baru" maxlength="60" aria-label="Nama departemen baru"><button class="btn pri">Tambah departemen</button></form></div></details>
+  <details class="si" id="si-kar" data-min="admin"><summary><span class="sn">7</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg></span><span class="st"><b>Karyawan</b><small>Tambah, edit, nonaktifkan atau hapus karyawan</small></span><span class="sv" id="sv-kar"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><div class="sub" id="eSub" style="margin:0"></div><div class="row"><label class="btn" id="impBtn" style="display:inline-flex;align-items:center;position:relative;overflow:hidden">Impor karyawan (JSON)<input type="file" id="impIn" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><button class="btn pri" id="eAdd">+ Tambah karyawan</button></div></div><p class="note" id="impNote" style="margin:8px 0 0"></p>
+  <div class="ctl" style="margin:8px 0 6px"><label style="flex:2 1 220px">Cari<input id="eQ" type="search" placeholder="Nama, NIK atau jabatan"></label><label style="flex:1 1 180px">Departemen<select id="eDiv"></select></label><label style="flex:1 1 140px">Status<select id="eSt"><option value="">Semua</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label></div>
+  <div class="scroll"><table class="elist"><thead><tr><th class="n">No</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th></th></tr></thead><tbody id="eBody"></tbody></table></div></div></details>
+  <details class="si" id="si-sec" data-min="admin"><summary><span class="sn">8</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg></span><span class="st"><b>Akun pengguna</b><small>Tambah pengguna, username, password dan peran</small></span><span class="sv" id="sv-sec"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:10px"><div class="sub" id="secSub" style="margin:0"></div><div class="row"><button class="btn hidden" id="itBtn" data-min="super">🔒 Buat akun IT Admin</button><button class="btn pri" id="accAdd" data-min="super">+ Tambah pengguna</button></div></div>
+    <div id="accList" style="margin-top:8px"></div>
+    <div class="frm" style="align-items:end" data-min="super"><label class="note" style="display:grid;gap:4px;font-weight:600;flex:1 1 200px">Kunci otomatis jika tidak dipakai<select id="secIdle"><option value="5">5 menit</option><option value="15" selected>15 menit</option><option value="30">30 menit</option><option value="60">60 menit</option></select></label><button class="btn" id="secIdleSave">Simpan waktu kunci</button></div>
+    <p class="note" style="margin-top:10px">Login dikelola Firebase Authentication: password tidak pernah disimpan di database aplikasi. Jika pengguna lupa password, nonaktifkan akunnya lalu buat akun baru dengan username lain.</p>
+   </div></details>
+  <details class="si" id="si-me"><summary><span class="sn">10</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="st"><b>Password saya</b><small>Ganti password akun Anda sendiri</small></span><span class="sv" id="sv-me"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb"><form class="sg" id="meForm" style="margin-top:10px;gap:12px" autocomplete="off">
+    <label class="note" style="display:grid;gap:4px;font-weight:600">Password saat ini<span class="pw"><input type="password" id="meCur" autocomplete="current-password" maxlength="128"><button type="button" data-show="meCur">Lihat</button></span></label>
+    <label class="note" style="display:grid;gap:4px;font-weight:600">Password baru<span class="pw"><input type="password" id="meNew" autocomplete="new-password" maxlength="128"><button type="button" data-show="meNew">Lihat</button></span></label>
+    <label class="note" style="display:grid;gap:4px;font-weight:600">Ulangi password baru<span class="pw"><input type="password" id="meNew2" autocomplete="new-password" maxlength="128"><button type="button" data-show="meNew2">Lihat</button></span></label>
+   </form><div class="note" id="meErr" style="color:var(--red);min-height:20px;margin-top:6px"></div><button class="btn pri" id="meSave">Ganti password</button></div></details>
+  <details class="si" id="si-usr" data-min="admin"><summary><span class="sn">9</span><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="st"><b>Pengguna &amp; peran</b><small>Super Admin, Admin dan Staff</small></span><span class="sv" id="sv-usr"></span><span class="chev" aria-hidden="true">›</span></summary>
+   <div class="sb">
+    <p class="note" style="margin:10px 0">Peran setiap orang ditentukan oleh <b>akun pengguna</b> (Pengaturan → 8) dan dikunci oleh aturan keamanan Firestore di server.</p>
+    <div class="scroll"><table class="perm"><thead><tr><th>Fitur</th><th>Super Admin</th><th>Admin</th><th>Staff</th></tr></thead><tbody>
+     <tr><td>Absen latihan &amp; unggah foto</td><td>✓</td><td>✓</td><td>✓</td></tr>
+     <tr><td>Lihat laporan &amp; unduh rekap</td><td>✓</td><td>✓</td><td>✓</td></tr>
+     <tr><td>Hapus sesi &amp; foto</td><td>✓</td><td>✓</td><td>–</td></tr>
+     <tr><td>Kelola karyawan, departemen, jam sesi</td><td>✓</td><td>✓</td><td>–</td></tr>
+     <tr><td>Password &amp; keamanan</td><td>✓</td><td>–</td><td>–</td></tr>
+    </tbody></table></div>
+    </div></details>
+ </div>
+</div></section>
+<dialog id="dlg"><form class="dlg" id="eForm" method="dialog">
+ <h3 id="eTitle">Edit karyawan</h3>
+ <label>NIK<input name="nik" required maxlength="40"></label>
+ <label>Nama lengkap<input name="nama" required maxlength="80"></label>
+ <label>Jabatan<input name="jab" required maxlength="120"></label>
+ <label>Departemen<select name="div" required></select></label>
+ <label class="ck"><input type="checkbox" name="aktif"> Aktif (tampil di daftar absen)</label>
+ <div class="note" id="eMsg"></div>
+ <div class="acts"><button type="button" class="btn" id="eDel" style="color:var(--red)">Hapus</button><span class="sp"></span><button type="button" class="btn" id="eCancel">Batal</button><button class="btn pri" id="eSave">Simpan</button></div>
+</form></dialog>
+</main>
+<div class="msave hidden" id="mSave"></div>
+<dialog id="adlg"><form class="dlg" id="aForm" method="dialog" autocomplete="off">
+ <h3 id="aTitle">Tambah pengguna</h3>
+ <label>Nama lengkap<input name="nama" required maxlength="60"></label>
+ <label>Username<input name="user" required maxlength="30" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
+ <label>Peran<select name="peran"><option value="staff">Staff</option><option value="admin">Admin</option><option value="super">Super Admin</option></select></label>
+ <label><span id="aPwL">Password</span><span class="pw"><input type="password" name="pw" id="aPw" maxlength="128" autocomplete="new-password"><button type="button" data-show="aPw">Lihat</button></span></label>
+ <label>Ulangi password<span class="pw"><input type="password" name="pw2" id="aPw2" maxlength="128" autocomplete="new-password"><button type="button" data-show="aPw2">Lihat</button></span></label>
+ <p class="note hidden" id="aPwNote" style="margin:0">Password pengguna lain tidak bisa diubah dari aplikasi. Jika lupa, nonaktifkan akun ini lalu buat akun baru.</p>
+ <label class="ck"><input type="checkbox" name="aktif"> Aktif (bisa login)</label>
+ <div class="note" id="aMsg" style="color:var(--red)"></div>
+ <div class="acts"><button type="button" class="btn" id="aDel" style="color:var(--red)">Hapus</button><span class="sp"></span><button type="button" class="btn" id="aCancel">Batal</button><button class="btn pri" id="aSave">Simpan</button></div>
+</form></dialog>
+<div id="lb" class="hidden" role="dialog" aria-modal="true"><button id="lbX" aria-label="Tutup">×</button><img id="lbImg" alt=""><div id="lbCap"></div></div>
+<div id="toast" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+
+<script>
+{
+const BASE=[];
+const DIV_ORDER=["COMPANY","ITAS","ITAS LAPANGAN","ACCOUNTING","HRD","RECRUITMENT & PROPERTY","LISENCE","CORPORATE DEVELOPMENT","DIREKTUR","CAFÉ","MAGANG"];
+const DEF_SLOTS=["06:00","15:00","17:00"];let slots=DEF_SLOTS.slice();
+const I18N={"id": {"H_Karyawan": "Karyawan"}, "en": {" · tambahan": " · extra", " · tambahkan simbol atau huruf besar agar lebih kuat": " · add symbols or capitals to make it stronger", "+ Tambah karyawan": "+ Add employee", "+ {0} nonaktif": "+ {0} inactive", "5 menit": "5 minutes", "15 menit": "15 minutes", "30 menit": "30 minutes", "60 menit": "60 minutes", "Absen latihan": "Check-in", "Absensi Gym": "Employee", "H_Karyawan": "Gym Attendance", "Impor karyawan (JSON)": "Import employees (JSON)", "Belum ada data karyawan. Admin dapat mengimpornya di Pengaturan → Karyawan.": "No employee data yet. An Admin can import it in Settings → Employees.", "Mengimpor {0} karyawan…": "Importing {0} employees…", "{0} karyawan berhasil diimpor.": "{0} employees imported.", "Format file tidak dikenali. Gunakan file karyawan-awal.json.": "File format not recognised. Use karyawan-awal.json.", "Pasang": "Install", "Pasang aplikasi di perangkat ini": "Install the app on this device", "Aplikasi berhasil dipasang": "App installed", "Terkunci": "Locked", "🔒 Buat akun IT Admin": "🔒 Create IT Admin account", "Buat akun IT Admin": "Create IT Admin account", "Akun IT Admin terkunci: password tidak bisa diubah dari aplikasi.": "The IT Admin account is locked: its password can't be changed from the app.", "Akun ini permanen: tidak bisa diubah, dinonaktifkan, diturunkan perannya, atau dihapus dari aplikasi, dan password-nya tidak bisa diganti dari aplikasi. Simpan password-nya di tempat aman.": "This account is permanent: it can't be edited, deactivated, demoted or deleted from the app, and its password can't be changed from the app. Keep the password somewhere safe.", "Peran setiap orang ditentukan oleh": "Each person's role is set by their", "(Pengaturan → 8) dan dikunci oleh aturan keamanan Firestore di server.": "(Settings → 8) and enforced by Firestore security rules on the server.", "Login dikelola Firebase Authentication: password tidak pernah disimpan di database aplikasi. Jika pengguna lupa password, nonaktifkan akunnya lalu buat akun baru dengan username lain.": "Sign-in is handled by Firebase Authentication: passwords are never stored in the app database. If someone forgets their password, deactivate the account and create a new one with a different username.", "Password saya": "My password", "Ganti password akun Anda sendiri": "Change your own password", "Password pengguna lain tidak bisa diubah dari aplikasi. Jika lupa, nonaktifkan akun ini lalu buat akun baru.": "Other users' passwords can't be changed from the app. If forgotten, deactivate this account and create a new one.", "Username atau password salah.": "Wrong username or password.", "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.": "Too many attempts. Try again in a few minutes.", "Username sudah dipakai.": "Username already taken.", "Tidak ada koneksi internet.": "No internet connection.", "Anda tidak punya izin untuk tindakan ini.": "You don't have permission to do this.", "Firebase belum dikonfigurasi.": "Firebase is not configured yet.", "Akun Anda dinonaktifkan. Hubungi Super Admin.": "Your account is deactivated. Contact the Super Admin.", "Akun ini belum terdaftar di aplikasi. Hubungi Super Admin.": "This account isn't registered in the app. Contact the Super Admin.", "Password berhasil diganti": "Password changed", "Gagal membuka file": "Could not open the file", "File terlalu besar (PDF maks. 700 KB)": "File too large (PDF max 700 KB)", "Tidak dapat memuat Firebase. Periksa koneksi internet lalu muat ulang halaman.": "Could not load Firebase. Check your internet connection and reload the page.", "Firebase belum dikonfigurasi. Isi file firebase-config.js dengan konfigurasi project Anda.": "Firebase is not configured. Fill in firebase-config.js with your project's configuration.", "— Pilih jenis latihan —": "— Choose workout type —", "+ Tambah jenis latihan baru…": "+ Add new workout type…", "Nama jenis latihan baru": "New workout type name", "(jenis lama)": "(old type)", "Jenis latihan": "Workout type", "Pilihan jenis latihan saat absen": "Workout types to pick during check-in", "Nama jenis latihan": "Workout type name", "Tambah jenis latihan": "Add workout type", "Per jenis latihan": "By workout type", "Jumlah sesi · total peserta per jenis latihan": "Sessions · total participants per workout type", "Pilih jenis latihan sesi ini": "Pick this session's workout type", "Belum ada jenis latihan.": "No workout types yet.", "Hapus jenis latihan": "Delete workout type", "Jenis latihan sudah ada": "Workout type already exists", "Jenis latihan disimpan": "Workout type saved", "Jenis latihan dihapus": "Workout type deleted", "Klik lagi untuk menghapus jenis latihan": "Click again to delete the workout type", "{0} jenis": "{0} types", "Ringkasan": "Summary", "Angka utama bulan ini": "Key numbers this month", "Semua foto selesai gym bulan ini": "All post-workout photos this month", "Total hadir setiap karyawan, bisa dirinci per tanggal": "Attendance per employee, with optional daily breakdown", "{0} kehadiran": "{0} check-ins", "{0} hari ada latihan": "{0} training days", "Terpadat {0}": "Busiest {0}", "{0} sesi": "{0} sessions", "Rata-rata {0}/bulan": "Average {0}/month", "{0} dari {1} hadir": "{0} of {1} attended", "Pilih jam sesi di atas untuk mulai mengisi peserta, trainer, catatan dan foto.": "Pick a session time above to start adding participants, trainer, notes and photos.", "Belum ada peserta": "No participants yet", "orang": "people", "Sesi latihan": "Session", "Pilih jam sesi": "Pick the session time", "Peserta": "Participants", "Centang karyawan yang ikut": "Tick the employees who joined", "Klik trainer yang memimpin": "Tap the leading trainer", "Catatan sesi, misalnya leg day": "Session notes, e.g. leg day", "Lampirkan foto setelah sesi": "Attach photos after the session", "Klik sesi untuk edit": "Tap a session to edit", "Pilih tanggal latihan": "Pick the training date", "Belum dipilih": "Not chosen", "Pilih sesi dulu": "Pick a session first", "{0} orang": "{0} people", "{0} foto": "{0} photos", "{0} sesi · {1} orang": "{0} sessions · {1} people", "Absen": "Check-in", "Laporan": "Reports", "Buka {0}": "Open {0}", "Klik untuk edit": "Click to edit", "{0} dibuka untuk diedit": "{0} opened for editing", "Ada perubahan yang belum disimpan. Klik lagi untuk tetap pindah.": "You have unsaved changes. Click again to switch anyway.", "Trainer": "Trainer", "Catatan": "Notes", "mis. leg day": "e.g. leg day", "Manager": "Manager", "Per trainer": "By trainer", "Jumlah sesi · total peserta per trainer bulan ini": "Sessions · total participants per trainer this month", "{0} sesi · {1} peserta": "{0} sessions · {1} participants", "Trainer: {0}": "Trainer: {0}", "Daftar trainer yang bisa dipilih saat absen": "Trainers you can pick during check-in", "Nama trainer": "Trainer name", "Tambah trainer": "Add trainer", "Hapus trainer": "Delete trainer", "Trainer disimpan": "Trainer saved", "Trainer {0} ditambahkan": "Trainer {0} added", "Trainer dihapus": "Trainer deleted", "Trainer sudah ada": "Trainer already exists", "Klik lagi untuk menghapus trainer": "Click again to delete the trainer", "Belum ada trainer.": "No trainers yet.", "Akun pengguna": "User accounts", "Tambah pengguna, username, password dan peran": "Add users, usernames, passwords and roles", "+ Tambah pengguna": "+ Add user", "Tambah pengguna": "Add user", "Edit pengguna": "Edit user", "Password disimpan sebagai hash terenkripsi (PBKDF2), tidak pernah dalam bentuk teks asli. Gunakan password yang kuat untuk setiap pengguna.": "Passwords are stored as encrypted hashes (PBKDF2), never as plain text. Use a strong password for every user.", "Peran": "Role", "Username": "Username", "Password baru (kosongkan jika tidak diganti)": "New password (leave blank to keep)", "Aktif (bisa login)": "Active (can sign in)", "Keluar": "Sign out", "Buat akun Super Admin": "Create the Super Admin account", "Belum ada akun pengguna. Buat akun Super Admin pertama, lalu tambahkan Admin dan Staff di Pengaturan.": "No user accounts yet. Create the first Super Admin account, then add Admins and Staff in Settings.", "Masukkan username dan password Anda.": "Enter your username and password.", "Buat akun & masuk": "Create account & sign in", "Isi nama lengkap.": "Enter the full name.", "Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.": "Username: 3–30 characters — lowercase letters, numbers, dot, underscore or dash.", "Akun Super Admin dibuat. Selamat datang, {0}": "Super Admin account created. Welcome, {0}", "Gagal menyimpan akun. Hanya pemilik/Editor aplikasi yang dapat membuatnya.": "Could not save the account. Only the app owner or an Editor can do this.", "Masukkan username dan password.": "Enter the username and password.", "Selamat datang, {0}": "Welcome, {0}", "Username atau password salah. Akses dikunci {0} detik.": "Wrong username or password. Access locked for {0} seconds.", "Username atau password salah. Sisa {0} percobaan sebelum dikunci sementara.": "Wrong username or password. {0} attempts left before a temporary lock.", "Anda sudah keluar. Masuk lagi untuk melanjutkan.": "You have signed out. Sign in again to continue.", "{0} akun aktif · kunci otomatis {1} menit": "{0} active accounts · auto-lock {1} minutes", "Belum ada akun. Tambahkan akun pertama.": "No accounts yet. Add the first one.", "Username {0} sudah dipakai.": "Username {0} is already taken.", "Harus ada minimal satu Super Admin aktif.": "There must be at least one active Super Admin.", "{0} akun": "{0} accounts", "dicatat oleh {0}": "recorded by {0}", "Peran ditentukan oleh": "Roles are set by the", "akun pengguna": "user account", "(Pengaturan → 8). Server juga membatasi sesuai akses di menu": "(Settings → 8). The server also limits access according to the", ": berikan akses": " menu: give", "untuk Admin dan Super Admin, dan": "access to Admins and Super Admins, and", "untuk Staff. Jika keduanya berbeda, yang dipakai adalah peran yang lebih rendah.": "to Staff. If the two differ, the lower role applies.", "Super Admin": "Super Admin", "Admin": "Admin", "Staff": "Staff", "Hanya lihat": "View only", "Pengguna & peran": "Users & roles", "Super Admin, Admin dan Staff": "Super Admin, Admin and Staff", "Peran mengikuti tingkat akses di menu": "Roles follow the access level in this app's", "Share": "Share", "aplikasi ini dan dikunci di server:": "menu and are enforced on the server:", "Owner": "Owner", "= Super Admin,": "= Super Admin,", "Editor": "Editor", "= Admin,": "= Admin,", "Contributor": "Contributor", "= Staff,": "= Staff,", "Viewer": "Viewer", "= hanya melihat. Untuk mengubah peran seseorang, ubah tingkat aksesnya di menu Share.": "= view only. To change someone's role, change their access level in the Share menu.", "Fitur": "Feature", "Absen latihan & unggah foto": "Check-in & photo upload", "Lihat laporan & unduh rekap": "View reports & download summary", "Hapus sesi & foto": "Delete sessions & photos", "Kelola karyawan, departemen, jam sesi": "Manage employees, departments, session times", "Password & keamanan": "Password & security", "Pengguna yang pernah membuka aplikasi": "People who have opened the app", "Waktu terakhir dibuka tercatat setiap kali seseorang membuka aplikasi dan hanya terlihat oleh Admin dan Super Admin.": "The last-opened time is recorded each time someone opens the app and is visible only to Admins and the Super Admin.", "{0} pengguna": "{0} users", "Terakhir dibuka {0}": "Last opened {0}", "Pengguna": "User", "Anda": "you", "Tambah, ganti nama dan atur urutan departemen": "Add, rename and reorder departments", "Tambah, edit, nonaktifkan atau hapus karyawan": "Add, edit, deactivate or delete employees", "Password login dan kunci otomatis": "Login password and auto-lock", "{0} departemen": "{0} departments", "{0} aktif": "{0} active", "Belum ada password": "No password yet", "Foto selesai gym": "Post-workout photos", "Tambah foto": "Add photo", "Lihat foto": "View photo", "Hapus foto": "Delete photo", "belum disimpan": "not saved", "Belum ada foto. Tambahkan foto setelah sesi selesai (JPG, PNG atau PDF).": "No photos yet. Add photos after the session (JPG, PNG or PDF).", "Belum ada foto. Hanya pengguna dengan akses Contributor atau Editor yang dapat menambah foto.": "No photos yet. Only users with Contributor or Editor access can add photos.", "Upload foto membutuhkan penyimpanan bersama (tidak tersedia di mode lokal).": "Photo upload needs shared storage (not available in local mode).", "Mengunggah {0} dari {1}…": "Uploading {0} of {1}…", "File terlalu besar (maks. 20 MB)": "File too large (max 20 MB)", "Penyimpanan foto penuh": "Photo storage is full", "Format file tidak didukung": "File format not supported", "Gagal mengunggah foto": "Could not upload the photo", "{0} foto ditambahkan": "{0} photo(s) added", "{0} foto ditambahkan — klik Simpan absensi": "{0} photo(s) added — click Save attendance", "Klik lagi untuk menghapus foto": "Click again to delete the photo", "Foto dihapus": "Photo deleted", "Foto sesi": "Session photos", "{0} foto dari {1} sesi": "{0} photos from {1} sessions", "Belum ada foto bulan ini.": "No photos this month yet.", "Tutup": "Close", "← → geser tabel ke samping untuk melihat semua tanggal": "← → swipe the table sideways to see every date", "Absensi Gym Karyawan": "Employee Gym Attendance", "Absensi {0} disimpan · {1} orang": "{0} attendance saved · {1} people", "Ada perubahan yang belum disimpan.": "You have unsaved changes.", "Aktif": "Active", "Aktif (tampil di daftar absen)": "Active (shown in the check-in list)", "Aplikasi dikunci. Masukkan password untuk membuka lagi.": "App locked. Enter the password to open it again.", "Aplikasi terkunci. Masukkan password untuk melanjutkan.": "The app is locked. Enter the password to continue.", "Atur jam sesi": "Edit session times", "Bahasa": "Language", "Bahasa tampilan untuk perangkat ini": "Display language on this device", "Baik": "Good", "Cukup": "Fair", "Kuat": "Strong", "Sangat kuat": "Very strong", "Batal": "Cancel", "Batal semua": "Clear all", "Belum ada data.": "No data yet.", "Belum ada password — siapa pun yang punya akses link bisa membuka aplikasi.": "No password yet — anyone with access to the link can open the app.", "Belum ada password. Buat password untuk melindungi aplikasi ini. Bagikan hanya ke petugas yang berwenang.": "No password yet. Create one to protect this app, and share it only with authorised staff.", "Belum ada sesi tercatat di tanggal ini.": "No sessions recorded on this date yet.", "Berhasil masuk": "Signed in", "Browser ini tidak mendukung enkripsi yang dibutuhkan.": "This browser does not support the required encryption.", "Buat password": "Create password", "Buat password aplikasi": "Create an app password", "Bulan laporan": "Report month", "Cari": "Search", "Cari karyawan": "Find employee", "Centang nama karyawan yang ikut latihan di sesi ini.": "Tick the employees who trained in this session.", "Data bersama aktif": "Shared data active", "Data karyawan": "Employees", "Data mungkin belum terbaru": "Data may be out of date", "Data tersimpan di browser ini": "Data saved in this browser", "Data {0} disimpan": "{0} saved", "Departemen": "Department", "Departemen dihapus": "Department deleted", "Departemen sudah ada": "Department already exists", "Departemen {0} ditambahkan": "Department {0} added", "Edit": "Edit", "Edit karyawan": "Edit employee", "Gagal menghapus": "Could not delete", "Gagal menghapus.": "Could not delete.", "Gagal menyimpan": "Could not save", "Gagal menyimpan.": "Could not save.", "Gagal menyimpan departemen": "Could not save departments", "Gagal menyimpan jam": "Could not save the times", "Gagal menyimpan password. Hanya pemilik/Editor yang dapat membuatnya.": "Could not save the password. Only the owner or an Editor can create it.", "Gagal menyimpan, coba lagi.": "Could not save, please try again.", "Gagal menyimpan. Hanya pemilik/Editor yang dapat mengubah password.": "Could not save. Only the owner or an Editor can change the password.", "Gagal menyimpan: ": "Could not save: ", "Gagal. Hanya pemilik/Editor yang dapat mengubahnya.": "Failed. Only the owner or an Editor can change this.", "Ganti password": "Change password", "Hanya pemilik atau Editor aplikasi yang dapat mengubah password.": "Only the app owner or an Editor can change the password.", "Hapus": "Delete", "Hapus departemen": "Delete department", "Hapus jam {0}": "Remove time {0}", "Hapus sesi ini": "Delete this session", "Hapus {0}": "Remove {0}", "Isi jam dulu, mis. 19:00": "Enter a time first, e.g. 19:00", "Jabatan": "Position", "Jam dihapus (riwayat absensi tetap aman)": "Time removed (attendance history is kept)", "Jam sesi baru": "New session time", "Jam sesi latihan": "Training session times", "Jam {0} dihapus dari daftar (data absensi tetap aman)": "{0} removed from the list (attendance data is kept)", "Jam {0} sudah ada": "{0} already exists", "Jumlah karyawan hadir per tanggal": "Employees attending per date", "Karyawan": "Employees", "Keamanan & password": "Security & password", "Kedua password tidak sama.": "The passwords do not match.", "Kehadiran harian": "Daily attendance", "Klik lagi untuk konfirmasi hapus": "Click again to confirm delete", "Klik lagi untuk menghapus departemen": "Click again to delete the department", "Klik lagi untuk menghapus jam {0}": "Click again to remove {0}", "Klik × lagi untuk menghapus jam {0}": "Click × again to remove {0}", "Koneksi data terputus — muat ulang halaman": "Data connection lost — reload the page", "Koneksi lambat": "Slow connection", "Kosongkan": "Clear", "Kunci": "Lock", "Kunci aplikasi": "Lock app", "Kunci otomatis jika tidak dipakai": "Auto-lock when idle", "Laporan bulanan": "Monthly report", "Laporan {0}": "Report {0}", "Lengkapi semua kolom.": "Please fill in every field.", "Lewati untuk sekarang": "Skip for now", "Lihat": "Show", "Sembunyi": "Hide", "Pagi": "Morning", "Siang": "Midday", "Sore": "Afternoon", "Malam": "Evening", "Masuk": "Sign in", "Masuk ke Absensi Gym": "Sign in to Gym Attendance", "Masukkan password saat ini.": "Enter the current password.", "Masukkan password.": "Enter the password.", "Matikan password": "Turn off password", "Memeriksa koneksi": "Checking connection", "Memeriksa pengaturan keamanan…": "Checking security settings…", "Memeriksa…": "Checking…", "Memuat data": "Loading data", "Memuat…": "Loading…", "Menghubungkan…": "Connecting…", "Menu": "Menu", "Menyimpan…": "Saving…", "Minimal 8 karakter, berisi huruf dan angka.": "At least 8 characters, with letters and numbers.", "Minimal satu jam sesi": "Keep at least one session time", "Mode lokal: penyimpanan bersama tidak tersedia di tampilan ini, jadi absensi hanya tersimpan di browser ini.": "Local mode: shared storage is not available in this view, so attendance is saved only in this browser.", "NIK": "Employee ID", "NIK {0} sudah dipakai karyawan lain.": "Employee ID {0} is already used by another employee.", "Naikkan": "Move up", "Turunkan": "Move down", "Nama": "Name", "Nama departemen": "Department name", "Nama departemen baru": "New department name", "Nama departemen disimpan": "Department name saved", "Nama lengkap": "Full name", "Nama perusahaan": "Company name", "Nama perusahaan disimpan": "Company name saved", "Nama tidak boleh kosong": "Name cannot be empty", "Nama yang tampil di header": "Name shown in the header", "Nama, NIK atau jabatan": "Name, ID or position", "Nama, NIK, jabatan atau divisi": "Name, ID, position or department", "No": "No.", "Nonaktif": "Inactive", "nonaktif": "inactive", "Offline · mode lokal": "Offline · local mode", "Online · mode lokal": "Online · local mode", "Password": "Password", "Password aktif · terkunci otomatis setelah {0} menit tidak dipakai": "Password on · auto-locks after {0} minutes idle", "Password baru": "New password", "Password baru minimal 8 karakter dan berisi huruf serta angka.": "The new password needs at least 8 characters, with letters and numbers.", "Password dibuat. Aplikasi sekarang terlindungi.": "Password created. The app is now protected.", "Password dimatikan": "Password turned off", "Password disimpan. Pengguna lain perlu masuk dengan password baru.": "Password saved. Other users must sign in with the new password.", "Password minimal 8 karakter dan berisi huruf serta angka.": "The password needs at least 8 characters, with letters and numbers.", "Password saat ini": "Current password", "Password saat ini salah.": "The current password is wrong.", "Password salah. Akses dikunci {0} detik.": "Wrong password. Access locked for {0} seconds.", "Password salah. Sisa {0} percobaan sebelum dikunci sementara.": "Wrong password. {0} attempts left before a temporary lock.", "Pengaturan": "Settings", "Per departemen": "By department", "Per sesi latihan": "By session", "Perusahaan": "Company", "Peserta sesi": "Session participants", "Pilih salah satu sesi di atas untuk mulai mencatat.": "Choose a session above to start recording.", "Pilih semua": "Select all", "Pilih sesi latihan": "Choose a session", "Pilih sesi latihan (angka kuning = jumlah peserta tercatat)": "Choose a session (yellow number = participants recorded)", "Pindahkan karyawannya dulu": "Move its employees first", "Rekap Absensi Gym {0}": "Gym Attendance Summary {0}", "Rekap disalin — tempel ke Excel": "Summary copied — paste it into Excel", "Rekap diunduh": "Summary downloaded", "Rekap kehadiran per karyawan": "Attendance per employee", "Salin rekap": "Copy summary", "Semua": "All", "Semua departemen": "All departments", "Semua perubahan langsung tersimpan dan terlihat oleh semua pengguna aplikasi. Riwayat absensi tetap aman saat data karyawan atau departemen diubah.": "All changes are saved immediately and visible to everyone using the app. Attendance history stays intact when employee or department details change.", "Selesai": "Done", "Sesi dihapus": "Session deleted", "Sesi dikosongkan": "Session cleared", "Sesi hari ini": "Today's sessions", "Sesi {0}": "Session {0}", "Sesi {0} ditambahkan": "Session {0} added", "Sesi {0} · {1} sesi, {2} kehadiran": "Sessions {0} · {1} sessions, {2} check-ins", "Simpan": "Save", "Simpan absensi": "Save attendance", "Simpan nama": "Save name", "Simpan password": "Save password", "Simpan password & masuk": "Save password & sign in", "Simpan waktu kunci": "Save lock time", "Status": "Status", "Tambah": "Add", "Tambah departemen": "Add department", "Tambah jam": "Add time", "Tambah karyawan": "Add employee", "Tampilkan rincian per tanggal": "Show daily breakdown", "Tanggal latihan": "Training date", "Tanpa password, siapa pun yang punya akses link bisa membuka aplikasi.": "Without a password, anyone with access to the link can open the app.", "Terjadi kesalahan, coba lagi.": "Something went wrong, please try again.", "Terkunci otomatis karena tidak dipakai. Masukkan password lagi.": "Locked automatically after inactivity. Enter the password again.", "Terlalu banyak percobaan, tunggu sebentar.": "Too many attempts, please wait.", "Terlalu banyak percobaan. Coba lagi dalam {0} detik.": "Too many attempts. Try again in {0} seconds.", "Tersimpan.": "Saved.", "Tersinkron {0} · data bersama": "Synced {0} · shared data", "Tidak ada internet — periksa jaringan": "No internet — check your network", "Tidak ada karyawan yang cocok.": "No matching employees.", "Tidak bisa menyalin di tampilan ini": "Copying isn't available in this view", "Tidak dapat memeriksa keamanan. Muat ulang halaman.": "Could not check security. Reload the page.", "Tidak dapat memeriksa keamanan. Periksa koneksi lalu muat ulang halaman.": "Could not check security. Check your connection, then reload the page.", "Tips: untuk karyawan resign, cukup hilangkan centang Aktif supaya riwayat absensinya tetap tercatat dengan nama.": "Tip: for an employee who has resigned, just untick Active so their attendance history keeps their name.", "Tombol sesi di halaman absen": "Session buttons on the check-in page", "Total": "Total", "Total hadir": "Total attended", "Total kehadiran per bulan": "Total attendance per month", "Total kehadiran · karyawan aktif / jumlah karyawan": "Total attendance · active / all employees", "Total peserta per jam sesi dalam sebulan": "Participants per session time this month", "Trainer / catatan": "Trainer / notes", "Tren 12 bulan": "12-month trend", "Ubah nama langsung di kolomnya lalu klik ✓. Urutan di sini dipakai di semua daftar. Departemen hanya bisa dihapus jika sudah kosong.": "Edit a name in its field, then click ✓. This order is used in every list. A department can be deleted only when it is empty.", "Ulangi password": "Repeat password", "Ulangi password baru": "Repeat new password", "Ulangi password baru tidak sama.": "The repeated new password does not match.", "Unduh rekap (CSV)": "Download summary (CSV)", "Unduhan gagal — gunakan Salin rekap": "Download failed — use Copy summary", "Unduhan tidak tersedia di tampilan ini — gunakan Salin rekap": "Downloads aren't available in this view — use Copy summary", "Untuk menambah, mengubah atau menonaktifkan karyawan dan departemen, buka menu": "To add, edit or deactivate employees and departments, open", "atau klik": "or click", "di tabel.": "in the table.", "Waktu kunci otomatis disimpan": "Auto-lock time saved", "Yakin hapus permanen?": "Delete permanently?", "Yakin matikan? Klik lagi": "Turn it off? Click again", "coba lagi": "try again", "hari ada latihan": "days with training", "karyawan aktif": "active employees", "karyawan ikut latihan": "employees trained", "mis. Ronal – leg day": "e.g. Ronal – leg day", "orang dipilih": "people selected", "rata-rata peserta per sesi": "average per session", "sesi latihan": "sessions", "sesi terpadat": "busiest session", "sudah {0}": "already {0}", "total kehadiran bulan ini": "total check-ins this month", "{0} aktif · {1} nonaktif · {2} ditampilkan": "{0} active · {1} inactive · {2} shown", "{0} dihapus": "{0} deleted", "{0} ditambahkan": "{0} added", "{0} karyawan · {1} hadir minimal sekali · {2} belum pernah": "{0} employees · {1} attended at least once · {2} not yet", "{0} org": "{0} ppl"}, "ko": {" · tambahan": " · 추가", " · tambahkan simbol atau huruf besar agar lebih kuat": " · 기호나 대문자를 추가하면 더 안전합니다", "+ Tambah karyawan": "+ 직원 추가", "+ {0} nonaktif": "+ 비활성 {0}명", "5 menit": "5분", "15 menit": "15분", "30 menit": "30분", "60 menit": "60분", "Absen latihan": "출석 체크", "Absensi Gym": "직원", "H_Karyawan": "헬스장 출석", "Impor karyawan (JSON)": "직원 가져오기 (JSON)", "Belum ada data karyawan. Admin dapat mengimpornya di Pengaturan → Karyawan.": "직원 데이터가 없습니다. 관리자가 설정 → 직원에서 가져올 수 있습니다.", "Mengimpor {0} karyawan…": "직원 {0}명 가져오는 중…", "{0} karyawan berhasil diimpor.": "직원 {0}명을 가져왔습니다.", "Format file tidak dikenali. Gunakan file karyawan-awal.json.": "파일 형식을 인식할 수 없습니다. karyawan-awal.json을 사용하세요.", "Pasang": "설치", "Pasang aplikasi di perangkat ini": "이 기기에 앱 설치", "Aplikasi berhasil dipasang": "앱이 설치되었습니다", "Terkunci": "잠금", "🔒 Buat akun IT Admin": "🔒 IT 관리자 계정 만들기", "Buat akun IT Admin": "IT 관리자 계정 만들기", "Akun IT Admin terkunci: password tidak bisa diubah dari aplikasi.": "IT 관리자 계정은 잠겨 있어 앱에서 비밀번호를 변경할 수 없습니다.", "Akun ini permanen: tidak bisa diubah, dinonaktifkan, diturunkan perannya, atau dihapus dari aplikasi, dan password-nya tidak bisa diganti dari aplikasi. Simpan password-nya di tempat aman.": "이 계정은 영구적입니다. 앱에서 수정·비활성화·강등·삭제할 수 없고 비밀번호도 변경할 수 없습니다. 비밀번호를 안전한 곳에 보관하세요.", "Peran setiap orang ditentukan oleh": "각 사용자의 역할은", "(Pengaturan → 8) dan dikunci oleh aturan keamanan Firestore di server.": "(설정 → 8)에 따라 정해지며 서버의 Firestore 보안 규칙으로 적용됩니다.", "Login dikelola Firebase Authentication: password tidak pernah disimpan di database aplikasi. Jika pengguna lupa password, nonaktifkan akunnya lalu buat akun baru dengan username lain.": "로그인은 Firebase Authentication이 관리하며 비밀번호는 앱 데이터베이스에 저장되지 않습니다. 비밀번호를 잊은 경우 계정을 비활성화하고 다른 아이디로 새 계정을 만드세요.", "Password saya": "내 비밀번호", "Ganti password akun Anda sendiri": "내 계정 비밀번호 변경", "Password pengguna lain tidak bisa diubah dari aplikasi. Jika lupa, nonaktifkan akun ini lalu buat akun baru.": "다른 사용자의 비밀번호는 앱에서 변경할 수 없습니다. 잊은 경우 이 계정을 비활성화하고 새 계정을 만드세요.", "Username atau password salah.": "아이디 또는 비밀번호가 틀렸습니다.", "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.": "시도가 너무 많습니다. 몇 분 후 다시 시도하세요.", "Username sudah dipakai.": "이미 사용 중인 아이디입니다.", "Tidak ada koneksi internet.": "인터넷 연결이 없습니다.", "Anda tidak punya izin untuk tindakan ini.": "이 작업을 수행할 권한이 없습니다.", "Firebase belum dikonfigurasi.": "Firebase가 아직 설정되지 않았습니다.", "Akun Anda dinonaktifkan. Hubungi Super Admin.": "계정이 비활성화되었습니다. 최고 관리자에게 문의하세요.", "Akun ini belum terdaftar di aplikasi. Hubungi Super Admin.": "이 계정은 앱에 등록되지 않았습니다. 최고 관리자에게 문의하세요.", "Password berhasil diganti": "비밀번호가 변경되었습니다", "Gagal membuka file": "파일을 열지 못했습니다", "File terlalu besar (PDF maks. 700 KB)": "파일이 너무 큽니다 (PDF 최대 700KB)", "Tidak dapat memuat Firebase. Periksa koneksi internet lalu muat ulang halaman.": "Firebase를 불러올 수 없습니다. 인터넷 연결을 확인하고 새로고침하세요.", "Firebase belum dikonfigurasi. Isi file firebase-config.js dengan konfigurasi project Anda.": "Firebase가 설정되지 않았습니다. firebase-config.js에 프로젝트 설정을 입력하세요.", "— Pilih jenis latihan —": "— 운동 종류 선택 —", "+ Tambah jenis latihan baru…": "+ 새 운동 종류 추가…", "Nama jenis latihan baru": "새 운동 종류 이름", "(jenis lama)": "(이전 종류)", "Jenis latihan": "운동 종류", "Pilihan jenis latihan saat absen": "출석 시 선택할 운동 종류", "Nama jenis latihan": "운동 종류 이름", "Tambah jenis latihan": "운동 종류 추가", "Per jenis latihan": "운동 종류별", "Jumlah sesi · total peserta per jenis latihan": "운동 종류별 세션 수 · 총 참가자", "Pilih jenis latihan sesi ini": "이 세션의 운동 종류 선택", "Belum ada jenis latihan.": "운동 종류가 없습니다.", "Hapus jenis latihan": "운동 종류 삭제", "Jenis latihan sudah ada": "이미 있는 운동 종류입니다", "Jenis latihan disimpan": "운동 종류가 저장되었습니다", "Jenis latihan dihapus": "운동 종류가 삭제되었습니다", "Klik lagi untuk menghapus jenis latihan": "한 번 더 누르면 운동 종류가 삭제됩니다", "{0} jenis": "{0}종", "Ringkasan": "요약", "Angka utama bulan ini": "이번 달 주요 지표", "Semua foto selesai gym bulan ini": "이번 달 운동 후 사진", "Total hadir setiap karyawan, bisa dirinci per tanggal": "직원별 출석, 날짜별 상세 보기 가능", "{0} kehadiran": "출석 {0}건", "{0} hari ada latihan": "운동한 날 {0}일", "Terpadat {0}": "최다 {0}", "{0} sesi": "세션 {0}회", "Rata-rata {0}/bulan": "월평균 {0}", "{0} dari {1} hadir": "{1}명 중 {0}명 출석", "Pilih jam sesi di atas untuk mulai mengisi peserta, trainer, catatan dan foto.": "위에서 세션 시간을 선택하면 참가자·트레이너·메모·사진을 입력할 수 있습니다.", "Belum ada peserta": "아직 참가자 없음", "orang": "명", "Sesi latihan": "운동 세션", "Pilih jam sesi": "세션 시간 선택", "Peserta": "참가자", "Centang karyawan yang ikut": "참가한 직원 체크", "Klik trainer yang memimpin": "담당 트레이너 선택", "Catatan sesi, misalnya leg day": "세션 메모 (예: 하체 운동)", "Lampirkan foto setelah sesi": "세션 후 사진 첨부", "Klik sesi untuk edit": "세션을 눌러 편집", "Pilih tanggal latihan": "운동 날짜 선택", "Belum dipilih": "선택 안 함", "Pilih sesi dulu": "먼저 세션 선택", "{0} orang": "{0}명", "{0} foto": "사진 {0}장", "{0} sesi · {1} orang": "세션 {0}개 · {1}명", "Absen": "출석", "Laporan": "보고서", "Buka {0}": "{0} 열기", "Klik untuk edit": "눌러서 편집", "{0} dibuka untuk diedit": "{0} 편집 중", "Ada perubahan yang belum disimpan. Klik lagi untuk tetap pindah.": "저장하지 않은 변경 사항이 있습니다. 그래도 이동하려면 다시 누르세요.", "Trainer": "트레이너", "Catatan": "메모", "mis. leg day": "예: 하체 운동", "Manager": "매니저", "Per trainer": "트레이너별", "Jumlah sesi · total peserta per trainer bulan ini": "이번 달 트레이너별 세션 수 · 총 참가자", "{0} sesi · {1} peserta": "세션 {0}회 · 참가자 {1}명", "Trainer: {0}": "트레이너: {0}", "Daftar trainer yang bisa dipilih saat absen": "출석 체크 시 선택할 수 있는 트레이너", "Nama trainer": "트레이너 이름", "Tambah trainer": "트레이너 추가", "Hapus trainer": "트레이너 삭제", "Trainer disimpan": "트레이너가 저장되었습니다", "Trainer {0} ditambahkan": "트레이너 {0} 추가됨", "Trainer dihapus": "트레이너가 삭제되었습니다", "Trainer sudah ada": "이미 있는 트레이너입니다", "Klik lagi untuk menghapus trainer": "한 번 더 누르면 트레이너가 삭제됩니다", "Belum ada trainer.": "트레이너가 없습니다.", "Akun pengguna": "사용자 계정", "Tambah pengguna, username, password dan peran": "사용자·아이디·비밀번호·역할 추가", "+ Tambah pengguna": "+ 사용자 추가", "Tambah pengguna": "사용자 추가", "Edit pengguna": "사용자 편집", "Password disimpan sebagai hash terenkripsi (PBKDF2), tidak pernah dalam bentuk teks asli. Gunakan password yang kuat untuk setiap pengguna.": "비밀번호는 암호화된 해시(PBKDF2)로 저장되며 원문은 저장되지 않습니다. 사용자마다 강력한 비밀번호를 사용하세요.", "Peran": "역할", "Username": "아이디", "Password baru (kosongkan jika tidak diganti)": "새 비밀번호 (변경하지 않으려면 비워 두기)", "Aktif (bisa login)": "활성 (로그인 가능)", "Keluar": "로그아웃", "Buat akun Super Admin": "최고 관리자 계정 만들기", "Belum ada akun pengguna. Buat akun Super Admin pertama, lalu tambahkan Admin dan Staff di Pengaturan.": "아직 사용자 계정이 없습니다. 첫 최고 관리자 계정을 만든 뒤 설정에서 관리자와 스태프를 추가하세요.", "Masukkan username dan password Anda.": "아이디와 비밀번호를 입력하세요.", "Buat akun & masuk": "계정 만들고 로그인", "Isi nama lengkap.": "성명을 입력하세요.", "Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.": "아이디: 3–30자, 영문 소문자·숫자·마침표·밑줄·하이픈", "Akun Super Admin dibuat. Selamat datang, {0}": "최고 관리자 계정이 생성되었습니다. 환영합니다, {0}님", "Gagal menyimpan akun. Hanya pemilik/Editor aplikasi yang dapat membuatnya.": "계정을 저장하지 못했습니다. 앱 소유자 또는 편집자만 가능합니다.", "Masukkan username dan password.": "아이디와 비밀번호를 입력하세요.", "Selamat datang, {0}": "환영합니다, {0}님", "Username atau password salah. Akses dikunci {0} detik.": "아이디 또는 비밀번호가 틀렸습니다. {0}초 동안 잠깁니다.", "Username atau password salah. Sisa {0} percobaan sebelum dikunci sementara.": "아이디 또는 비밀번호가 틀렸습니다. 임시 잠금까지 {0}회 남았습니다.", "Anda sudah keluar. Masuk lagi untuk melanjutkan.": "로그아웃되었습니다. 계속하려면 다시 로그인하세요.", "{0} akun aktif · kunci otomatis {1} menit": "활성 계정 {0}개 · {1}분 후 자동 잠금", "Belum ada akun. Tambahkan akun pertama.": "계정이 없습니다. 첫 계정을 추가하세요.", "Username {0} sudah dipakai.": "아이디 {0}은(는) 이미 사용 중입니다.", "Harus ada minimal satu Super Admin aktif.": "활성 최고 관리자가 최소 1명 있어야 합니다.", "{0} akun": "계정 {0}개", "dicatat oleh {0}": "기록자: {0}", "Peran ditentukan oleh": "역할은", "akun pengguna": "사용자 계정", "(Pengaturan → 8). Server juga membatasi sesuai akses di menu": "(설정 → 8)에 따라 정해집니다. 서버는 또한", ": berikan akses": "메뉴의 접근 권한에 따라 제한합니다:", "untuk Admin dan Super Admin, dan": "는 관리자·최고 관리자에게,", "untuk Staff. Jika keduanya berbeda, yang dipakai adalah peran yang lebih rendah.": "는 스태프에게 부여하세요. 둘이 다르면 더 낮은 역할이 적용됩니다.", "Super Admin": "최고 관리자", "Admin": "관리자", "Staff": "스태프", "Hanya lihat": "보기 전용", "Pengguna & peran": "사용자 및 역할", "Super Admin, Admin dan Staff": "최고 관리자, 관리자, 스태프", "Peran mengikuti tingkat akses di menu": "역할은 이 앱의", "Share": "공유", "aplikasi ini dan dikunci di server:": "메뉴의 접근 권한을 따르며 서버에서 적용됩니다:", "Owner": "소유자", "= Super Admin,": "= 최고 관리자,", "Editor": "편집자", "= Admin,": "= 관리자,", "Contributor": "기여자", "= Staff,": "= 스태프,", "Viewer": "뷰어", "= hanya melihat. Untuk mengubah peran seseorang, ubah tingkat aksesnya di menu Share.": "= 보기 전용. 역할을 바꾸려면 공유 메뉴에서 접근 권한을 변경하세요.", "Fitur": "기능", "Absen latihan & unggah foto": "출석 체크 및 사진 업로드", "Lihat laporan & unduh rekap": "보고서 보기 및 요약 다운로드", "Hapus sesi & foto": "세션 및 사진 삭제", "Kelola karyawan, departemen, jam sesi": "직원·부서·세션 시간 관리", "Password & keamanan": "비밀번호 및 보안", "Pengguna yang pernah membuka aplikasi": "앱을 연 사용자", "Waktu terakhir dibuka tercatat setiap kali seseorang membuka aplikasi dan hanya terlihat oleh Admin dan Super Admin.": "마지막 접속 시간은 앱을 열 때마다 기록되며 관리자와 최고 관리자만 볼 수 있습니다.", "{0} pengguna": "사용자 {0}명", "Terakhir dibuka {0}": "마지막 접속 {0}", "Pengguna": "사용자", "Anda": "나", "Tambah, ganti nama dan atur urutan departemen": "부서 추가, 이름 변경, 순서 정렬", "Tambah, edit, nonaktifkan atau hapus karyawan": "직원 추가, 편집, 비활성화 또는 삭제", "Password login dan kunci otomatis": "로그인 비밀번호 및 자동 잠금", "{0} departemen": "부서 {0}개", "{0} aktif": "활성 {0}명", "Belum ada password": "비밀번호 없음", "Foto selesai gym": "운동 후 사진", "Tambah foto": "사진 추가", "Lihat foto": "사진 보기", "Hapus foto": "사진 삭제", "belum disimpan": "저장 안 됨", "Belum ada foto. Tambahkan foto setelah sesi selesai (JPG, PNG atau PDF).": "아직 사진이 없습니다. 세션이 끝나면 사진을 추가하세요 (JPG, PNG, PDF).", "Belum ada foto. Hanya pengguna dengan akses Contributor atau Editor yang dapat menambah foto.": "아직 사진이 없습니다. 기여자 또는 편집자 권한이 있는 사용자만 사진을 추가할 수 있습니다.", "Upload foto membutuhkan penyimpanan bersama (tidak tersedia di mode lokal).": "사진 업로드에는 공유 저장소가 필요합니다 (로컬 모드에서는 사용 불가).", "Mengunggah {0} dari {1}…": "{1}개 중 {0}번째 업로드 중…", "File terlalu besar (maks. 20 MB)": "파일이 너무 큽니다 (최대 20MB)", "Penyimpanan foto penuh": "사진 저장 공간이 가득 찼습니다", "Format file tidak didukung": "지원하지 않는 파일 형식입니다", "Gagal mengunggah foto": "사진을 업로드하지 못했습니다", "{0} foto ditambahkan": "사진 {0}장 추가됨", "{0} foto ditambahkan — klik Simpan absensi": "사진 {0}장 추가됨 — 출석 저장을 누르세요", "Klik lagi untuk menghapus foto": "한 번 더 누르면 사진이 삭제됩니다", "Foto dihapus": "사진이 삭제되었습니다", "Foto sesi": "세션 사진", "{0} foto dari {1} sesi": "{1}개 세션의 사진 {0}장", "Belum ada foto bulan ini.": "이번 달 사진이 아직 없습니다.", "Tutup": "닫기", "← → geser tabel ke samping untuk melihat semua tanggal": "← → 표를 옆으로 밀어 모든 날짜를 확인하세요", "Absensi Gym Karyawan": "직원 헬스장 출석", "Absensi {0} disimpan · {1} orang": "{0} 출석 저장됨 · {1}명", "Ada perubahan yang belum disimpan.": "저장하지 않은 변경 사항이 있습니다.", "Aktif": "활성", "Aktif (tampil di daftar absen)": "활성 (출석 목록에 표시)", "Aplikasi dikunci. Masukkan password untuk membuka lagi.": "앱이 잠겼습니다. 다시 열려면 비밀번호를 입력하세요.", "Aplikasi terkunci. Masukkan password untuk melanjutkan.": "앱이 잠겨 있습니다. 계속하려면 비밀번호를 입력하세요.", "Atur jam sesi": "세션 시간 설정", "Bahasa": "언어", "Bahasa tampilan untuk perangkat ini": "이 기기의 표시 언어", "Baik": "좋음", "Cukup": "보통", "Kuat": "강함", "Sangat kuat": "매우 강함", "Batal": "취소", "Batal semua": "전체 해제", "Belum ada data.": "아직 데이터가 없습니다.", "Belum ada password — siapa pun yang punya akses link bisa membuka aplikasi.": "비밀번호 없음 — 링크 접근 권한이 있는 누구나 앱을 열 수 있습니다.", "Belum ada password. Buat password untuk melindungi aplikasi ini. Bagikan hanya ke petugas yang berwenang.": "아직 비밀번호가 없습니다. 앱을 보호하려면 비밀번호를 만들고 권한 있는 담당자에게만 공유하세요.", "Belum ada sesi tercatat di tanggal ini.": "이 날짜에 기록된 세션이 없습니다.", "Berhasil masuk": "로그인되었습니다", "Browser ini tidak mendukung enkripsi yang dibutuhkan.": "이 브라우저는 필요한 암호화를 지원하지 않습니다.", "Buat password": "비밀번호 만들기", "Buat password aplikasi": "앱 비밀번호 만들기", "Bulan laporan": "보고서 월", "Cari": "검색", "Cari karyawan": "직원 검색", "Centang nama karyawan yang ikut latihan di sesi ini.": "이 세션에 운동한 직원을 체크하세요.", "Data bersama aktif": "공유 데이터 사용 중", "Data karyawan": "직원 목록", "Data mungkin belum terbaru": "데이터가 최신이 아닐 수 있습니다", "Data tersimpan di browser ini": "이 브라우저에 저장됨", "Data {0} disimpan": "{0} 정보가 저장되었습니다", "Departemen": "부서", "Departemen dihapus": "부서가 삭제되었습니다", "Departemen sudah ada": "이미 있는 부서입니다", "Departemen {0} ditambahkan": "{0} 부서가 추가되었습니다", "Edit": "편집", "Edit karyawan": "직원 편집", "Gagal menghapus": "삭제하지 못했습니다", "Gagal menghapus.": "삭제하지 못했습니다.", "Gagal menyimpan": "저장하지 못했습니다", "Gagal menyimpan.": "저장하지 못했습니다.", "Gagal menyimpan departemen": "부서를 저장하지 못했습니다", "Gagal menyimpan jam": "시간을 저장하지 못했습니다", "Gagal menyimpan password. Hanya pemilik/Editor yang dapat membuatnya.": "비밀번호를 저장하지 못했습니다. 소유자 또는 편집자만 만들 수 있습니다.", "Gagal menyimpan, coba lagi.": "저장하지 못했습니다. 다시 시도하세요.", "Gagal menyimpan. Hanya pemilik/Editor yang dapat mengubah password.": "저장하지 못했습니다. 소유자 또는 편집자만 비밀번호를 변경할 수 있습니다.", "Gagal menyimpan: ": "저장 실패: ", "Gagal. Hanya pemilik/Editor yang dapat mengubahnya.": "실패했습니다. 소유자 또는 편집자만 변경할 수 있습니다.", "Ganti password": "비밀번호 변경", "Hanya pemilik atau Editor aplikasi yang dapat mengubah password.": "앱 소유자 또는 편집자만 비밀번호를 변경할 수 있습니다.", "Hapus": "삭제", "Hapus departemen": "부서 삭제", "Hapus jam {0}": "{0} 시간 삭제", "Hapus sesi ini": "이 세션 삭제", "Hapus {0}": "{0} 제거", "Isi jam dulu, mis. 19:00": "먼저 시간을 입력하세요 (예: 19:00)", "Jabatan": "직책", "Jam dihapus (riwayat absensi tetap aman)": "시간이 삭제되었습니다 (출석 기록은 유지됨)", "Jam sesi baru": "새 세션 시간", "Jam sesi latihan": "운동 세션 시간", "Jam {0} dihapus dari daftar (data absensi tetap aman)": "{0} 시간이 목록에서 삭제되었습니다 (출석 데이터는 유지됨)", "Jam {0} sudah ada": "{0} 시간은 이미 있습니다", "Jumlah karyawan hadir per tanggal": "날짜별 출석 직원 수", "Karyawan": "직원", "Keamanan & password": "보안 및 비밀번호", "Kedua password tidak sama.": "두 비밀번호가 일치하지 않습니다.", "Kehadiran harian": "일별 출석", "Klik lagi untuk konfirmasi hapus": "한 번 더 눌러 삭제 확인", "Klik lagi untuk menghapus departemen": "한 번 더 누르면 부서가 삭제됩니다", "Klik lagi untuk menghapus jam {0}": "한 번 더 누르면 {0} 시간이 삭제됩니다", "Klik × lagi untuk menghapus jam {0}": "× 를 한 번 더 누르면 {0} 시간이 삭제됩니다", "Koneksi data terputus — muat ulang halaman": "데이터 연결이 끊겼습니다 — 페이지를 새로고침하세요", "Koneksi lambat": "연결 느림", "Kosongkan": "비우기", "Kunci": "잠금", "Kunci aplikasi": "앱 잠금", "Kunci otomatis jika tidak dipakai": "미사용 시 자동 잠금", "Laporan bulanan": "월간 보고서", "Laporan {0}": "{0} 보고서", "Lengkapi semua kolom.": "모든 항목을 입력하세요.", "Lewati untuk sekarang": "나중에 하기", "Lihat": "보기", "Sembunyi": "숨기기", "Pagi": "오전", "Siang": "낮", "Sore": "오후", "Malam": "저녁", "Masuk": "로그인", "Masuk ke Absensi Gym": "헬스장 출석 로그인", "Masukkan password saat ini.": "현재 비밀번호를 입력하세요.", "Masukkan password.": "비밀번호를 입력하세요.", "Matikan password": "비밀번호 끄기", "Memeriksa koneksi": "연결 확인 중", "Memeriksa pengaturan keamanan…": "보안 설정 확인 중…", "Memeriksa…": "확인 중…", "Memuat data": "데이터 불러오는 중", "Memuat…": "불러오는 중…", "Menghubungkan…": "연결 중…", "Menu": "메뉴", "Menyimpan…": "저장 중…", "Minimal 8 karakter, berisi huruf dan angka.": "8자 이상, 문자와 숫자를 포함하세요.", "Minimal satu jam sesi": "세션 시간은 최소 1개 필요합니다", "Mode lokal: penyimpanan bersama tidak tersedia di tampilan ini, jadi absensi hanya tersimpan di browser ini.": "로컬 모드: 이 화면에서는 공유 저장소를 사용할 수 없어 출석이 이 브라우저에만 저장됩니다.", "NIK": "사번", "NIK {0} sudah dipakai karyawan lain.": "사번 {0}은(는) 이미 다른 직원이 사용 중입니다.", "Naikkan": "위로", "Turunkan": "아래로", "Nama": "이름", "Nama departemen": "부서명", "Nama departemen baru": "새 부서명", "Nama departemen disimpan": "부서명이 저장되었습니다", "Nama lengkap": "성명", "Nama perusahaan": "회사명", "Nama perusahaan disimpan": "회사명이 저장되었습니다", "Nama tidak boleh kosong": "이름을 입력하세요", "Nama yang tampil di header": "상단에 표시되는 이름", "Nama, NIK atau jabatan": "이름, 사번 또는 직책", "Nama, NIK, jabatan atau divisi": "이름, 사번, 직책 또는 부서", "No": "번호", "Nonaktif": "비활성", "nonaktif": "비활성", "Offline · mode lokal": "오프라인 · 로컬 모드", "Online · mode lokal": "온라인 · 로컬 모드", "Password": "비밀번호", "Password aktif · terkunci otomatis setelah {0} menit tidak dipakai": "비밀번호 사용 중 · {0}분 미사용 시 자동 잠금", "Password baru": "새 비밀번호", "Password baru minimal 8 karakter dan berisi huruf serta angka.": "새 비밀번호는 8자 이상이며 문자와 숫자를 포함해야 합니다.", "Password dibuat. Aplikasi sekarang terlindungi.": "비밀번호가 생성되었습니다. 이제 앱이 보호됩니다.", "Password dimatikan": "비밀번호가 해제되었습니다", "Password disimpan. Pengguna lain perlu masuk dengan password baru.": "비밀번호가 저장되었습니다. 다른 사용자는 새 비밀번호로 로그인해야 합니다.", "Password minimal 8 karakter dan berisi huruf serta angka.": "비밀번호는 8자 이상이며 문자와 숫자를 포함해야 합니다.", "Password saat ini": "현재 비밀번호", "Password saat ini salah.": "현재 비밀번호가 틀렸습니다.", "Password salah. Akses dikunci {0} detik.": "비밀번호가 틀렸습니다. {0}초 동안 잠깁니다.", "Password salah. Sisa {0} percobaan sebelum dikunci sementara.": "비밀번호가 틀렸습니다. 임시 잠금까지 {0}회 남았습니다.", "Pengaturan": "설정", "Per departemen": "부서별", "Per sesi latihan": "세션별", "Perusahaan": "회사", "Peserta sesi": "세션 참가자", "Pilih salah satu sesi di atas untuk mulai mencatat.": "위에서 세션을 선택해 기록을 시작하세요.", "Pilih semua": "전체 선택", "Pilih sesi latihan": "세션 선택", "Pilih sesi latihan (angka kuning = jumlah peserta tercatat)": "세션 선택 (노란 숫자 = 기록된 참가자 수)", "Pindahkan karyawannya dulu": "먼저 소속 직원을 옮기세요", "Rekap Absensi Gym {0}": "헬스장 출석 요약 {0}", "Rekap disalin — tempel ke Excel": "요약이 복사되었습니다 — 엑셀에 붙여넣으세요", "Rekap diunduh": "요약을 다운로드했습니다", "Rekap kehadiran per karyawan": "직원별 출석 요약", "Salin rekap": "요약 복사", "Semua": "전체", "Semua departemen": "전체 부서", "Semua perubahan langsung tersimpan dan terlihat oleh semua pengguna aplikasi. Riwayat absensi tetap aman saat data karyawan atau departemen diubah.": "모든 변경 사항은 즉시 저장되어 모든 사용자에게 표시됩니다. 직원이나 부서 정보를 바꿔도 출석 기록은 유지됩니다.", "Selesai": "완료", "Sesi dihapus": "세션이 삭제되었습니다", "Sesi dikosongkan": "세션을 비웠습니다", "Sesi hari ini": "오늘의 세션", "Sesi {0}": "{0} 세션", "Sesi {0} ditambahkan": "{0} 세션이 추가되었습니다", "Sesi {0} · {1} sesi, {2} kehadiran": "{0} 세션 · {1}개 세션, 출석 {2}건", "Simpan": "저장", "Simpan absensi": "출석 저장", "Simpan nama": "이름 저장", "Simpan password": "비밀번호 저장", "Simpan password & masuk": "비밀번호 저장 후 로그인", "Simpan waktu kunci": "잠금 시간 저장", "Status": "상태", "Tambah": "추가", "Tambah departemen": "부서 추가", "Tambah jam": "시간 추가", "Tambah karyawan": "직원 추가", "Tampilkan rincian per tanggal": "날짜별 상세 보기", "Tanggal latihan": "운동 날짜", "Tanpa password, siapa pun yang punya akses link bisa membuka aplikasi.": "비밀번호가 없으면 링크 접근 권한이 있는 누구나 앱을 열 수 있습니다.", "Terjadi kesalahan, coba lagi.": "오류가 발생했습니다. 다시 시도하세요.", "Terkunci otomatis karena tidak dipakai. Masukkan password lagi.": "사용하지 않아 자동으로 잠겼습니다. 비밀번호를 다시 입력하세요.", "Terlalu banyak percobaan, tunggu sebentar.": "시도가 너무 많습니다. 잠시 기다리세요.", "Terlalu banyak percobaan. Coba lagi dalam {0} detik.": "시도가 너무 많습니다. {0}초 후 다시 시도하세요.", "Tersimpan.": "저장됨.", "Tersinkron {0} · data bersama": "{0} 동기화됨 · 공유 데이터", "Tidak ada internet — periksa jaringan": "인터넷 연결 없음 — 네트워크를 확인하세요", "Tidak ada karyawan yang cocok.": "일치하는 직원이 없습니다.", "Tidak bisa menyalin di tampilan ini": "이 화면에서는 복사할 수 없습니다", "Tidak dapat memeriksa keamanan. Muat ulang halaman.": "보안을 확인할 수 없습니다. 페이지를 새로고침하세요.", "Tidak dapat memeriksa keamanan. Periksa koneksi lalu muat ulang halaman.": "보안을 확인할 수 없습니다. 연결을 확인한 후 페이지를 새로고침하세요.", "Tips: untuk karyawan resign, cukup hilangkan centang Aktif supaya riwayat absensinya tetap tercatat dengan nama.": "팁: 퇴사한 직원은 '활성' 체크만 해제하면 출석 기록에 이름이 그대로 남습니다.", "Tombol sesi di halaman absen": "출석 화면의 세션 버튼", "Total": "합계", "Total hadir": "총 출석", "Total kehadiran per bulan": "월별 총 출석", "Total kehadiran · karyawan aktif / jumlah karyawan": "총 출석 · 참여 직원 / 전체 직원", "Total peserta per jam sesi dalam sebulan": "이번 달 세션 시간별 참가자 수", "Trainer / catatan": "트레이너 / 메모", "Tren 12 bulan": "12개월 추이", "Ubah nama langsung di kolomnya lalu klik ✓. Urutan di sini dipakai di semua daftar. Departemen hanya bisa dihapus jika sudah kosong.": "이름을 칸에서 바로 고친 뒤 ✓ 를 누르세요. 여기의 순서가 모든 목록에 적용됩니다. 부서는 비어 있을 때만 삭제할 수 있습니다.", "Ulangi password": "비밀번호 확인", "Ulangi password baru": "새 비밀번호 확인", "Ulangi password baru tidak sama.": "새 비밀번호 확인이 일치하지 않습니다.", "Unduh rekap (CSV)": "요약 다운로드 (CSV)", "Unduhan gagal — gunakan Salin rekap": "다운로드 실패 — 요약 복사를 사용하세요", "Unduhan tidak tersedia di tampilan ini — gunakan Salin rekap": "이 화면에서는 다운로드할 수 없습니다 — 요약 복사를 사용하세요", "Untuk menambah, mengubah atau menonaktifkan karyawan dan departemen, buka menu": "직원과 부서를 추가·수정·비활성화하려면", "atau klik": "메뉴를 열거나 표의", "di tabel.": "버튼을 누르세요.", "Waktu kunci otomatis disimpan": "자동 잠금 시간이 저장되었습니다", "Yakin hapus permanen?": "영구 삭제할까요?", "Yakin matikan? Klik lagi": "정말 끌까요? 한 번 더 누르세요", "coba lagi": "다시 시도", "hari ada latihan": "운동한 날", "karyawan aktif": "명 재직 중", "karyawan ikut latihan": "운동 참여 직원", "mis. Ronal – leg day": "예: Ronal – 하체 운동", "orang dipilih": "명 선택됨", "rata-rata peserta per sesi": "세션당 평균 참가자", "sesi latihan": "운동 세션", "sesi terpadat": "가장 붐빈 세션", "sudah {0}": "{0} 참여함", "total kehadiran bulan ini": "이번 달 총 출석", "{0} aktif · {1} nonaktif · {2} ditampilkan": "활성 {0} · 비활성 {1} · 표시 {2}", "{0} dihapus": "{0} 삭제됨", "{0} ditambahkan": "{0} 추가됨", "{0} karyawan · {1} hadir minimal sekali · {2} belum pernah": "직원 {0}명 · 1회 이상 출석 {1}명 · 미출석 {2}명", "{0} org": "{0}명"}};
+let LANG=(()=>{try{const v=localStorage.getItem("gymLang");return["id","en","ko"].includes(v)?v:"id"}catch(e){return"id"}})();
+const T=(s,...a)=>{const r=(I18N[LANG]&&I18N[LANG][s])||s;return r.replace(/\{(\d)\}/g,(_,i)=>a[i]??"")};
+const MON={id:["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],en:["January","February","March","April","May","June","July","August","September","October","November","December"],ko:["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"]};
+const DAYS={id:["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],en:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],ko:["일요일","월요일","화요일","수요일","목요일","금요일","토요일"]};
+let BLN=MON[LANG],HARI=DAYS[LANG];
+const monY=(m,y)=>LANG==="ko"?`${y}년 ${MON.ko[m]}`:`${MON[LANG][m]} ${y}`;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseYmd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const hl=t=>T("Sesi {0}",String(t).replace(":","."));const tl=t=>String(t).replace(":",".");
+const normT=j=>typeof j==="number"?pad(j)+":00":String(j||"");
+const slotName=t=>{const h=+String(t).slice(0,2);return T(h<11?"Pagi":h<15?"Siang":h<18?"Sore":"Malam")};
+const fmtD=s=>{const d=parseYmd(s);if(LANG==="ko")return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${HARI[d.getDay()]}`;return HARI[d.getDay()]+", "+d.getDate()+" "+BLN[d.getMonth()]+" "+d.getFullYear()};
+const toast=m=>{const t=$("#toast");t.textContent=T(m);t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2400)};
+
+const DEF_JN=["Strength Training","Kelas Aerobik","Kelas Tabata","Walk & Run","Functional Training","Circuit Training","Boxing","Stretching & Mobility"].map((n,i)=>({id:"j"+(i+1),nama:n}));let jenis=DEF_JN.slice();
+const DEF_TR=[{id:"t-benny",nama:"Benny",level:"Manager"},{id:"t-adam",nama:"Adam",level:"Staff"},{id:"t-yuri",nama:"Yuri",level:"Staff"}];let trainers=DEF_TR.slice();
+let sessions={};let over={};let db=null;let local=false;let dl=null;
+const DEF_DEPTS=DIV_ORDER.map(n=>({id:n,nama:n}));let depts=DEF_DEPTS.slice();
+const DEF_CO="PT. Woori Consulting & Group";let company=DEF_CO;
+let emps=[],byId={};
+const dn=id=>{const d=depts.find(x=>x.id===id);return d?d.nama:String(id)};
+const di=id=>{const i=depts.findIndex(x=>x.id===id);return i<0?999:i};
+const str=(v,d)=>v==null?d:String(v);
+function rebuildEmps(){
+  emps=[];const seen=new Set();
+  for(const r of BASE){const id=r[0],o=over[id];seen.add(id);if(o&&o.hapus)continue;
+    emps.push({id,nik:str(o&&o.nik,r[0]),nama:str(o&&o.nama,r[1]),jab:str(o&&o.jab,r[2]),div:str(o&&o.div,r[3]),aktif:!(o&&o.aktif===false),base:true})}
+  for(const id of Object.keys(over).sort((a,b)=>((over[a]&&over[a].urut)??1e9)-((over[b]&&over[b].urut)??1e9)||(a<b?-1:1))){if(seen.has(id))continue;const o=over[id];if(!o||o.hapus||!o.nama)continue;
+    emps.push({id,nik:str(o.nik,"-"),nama:String(o.nama),jab:str(o.jab,""),div:str(o.div,"LAINNYA"),aktif:o.aktif!==false,base:false,t:o.dibuat||""})}
+  emps=emps.map((e,i)=>[e,i]).sort((a,b)=>di(a[0].div)-di(b[0].div)||a[1]-b[1]).map(x=>x[0]);
+  emps.forEach((e,i)=>e.no=i+1);byId={};emps.forEach(e=>byId[e.id]=e);
+}
+const act=()=>emps.filter(e=>e.aktif);
+const divs=()=>{const ids=depts.map(d=>d.id);for(const e of emps)if(!ids.includes(e.div))ids.push(e.div);return ids};
+const srch=e=>(e.nama+" "+e.nik+" "+e.jab+" "+dn(e.div)).toLowerCase();
+rebuildEmps();
+
+/* ---------- state & storage ---------- */
+const st={date:ymd(new Date()),hour:null,sel:new Set(),dirty:false,foto:[],fpend:new Set(),tr:new Set(),jn:new Set()};
+function lsGet(){try{const j=JSON.parse(localStorage.getItem("gymAbsen")||"{}");sessions=j.s||{};over=j.e||{};if(Array.isArray(j.j)&&j.j.length)slots=j.j;if(Array.isArray(j.d)&&j.d.length)depts=j.d;if(j.c)company=String(j.c);if(Array.isArray(j.t))trainers=j.t;if(Array.isArray(j.n))jenis=j.n}catch(e){}}
+function lsPut(){try{localStorage.setItem("gymAbsen",JSON.stringify({s:sessions,e:over,j:slots,d:depts,c:company,t:trainers,n:jenis}))}catch(e){}}
+let conn="wait",lastSync=null;
+const hm=d=>pad(d.getHours())+"."+pad(d.getMinutes());
+function paintStat(){const s=!navigator.onLine?"off":conn;const M={on:["Online",lastSync?T("Tersinkron {0} · data bersama",hm(lastSync)):T("Data bersama aktif")],wait:[T("Menghubungkan…"),T("Memuat data")],off:["Offline",T(navigator.onLine?"Koneksi data terputus — muat ulang halaman":"Tidak ada internet — periksa jaringan")],slow:[T("Koneksi lambat"),T("Data mungkin belum terbaru")],local:[T(navigator.onLine?"Online · mode lokal":"Offline · mode lokal"),T("Data tersimpan di browser ini")]};
+  const m=M[s]||M.wait;$("#stat").dataset.s=s==="slow"?"wait":s;$("#statT").textContent=m[0];$("#statS").textContent=m[1]}
+function setConn(c){conn=c;if(c==="on")lastSync=new Date();paintStat()}
+addEventListener("online",paintStat);addEventListener("offline",paintStat);
+async function saveSession(id,obj){
+  if(local){if(obj)sessions[id]=obj;else delete sessions[id];lsPut();renderAll();return}
+  const ref=db.doc("sesi/"+id);
+  try{obj?await ref.set(obj):await ref.delete()}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800+Math.random()*800));obj?await ref.set(obj):await ref.delete()}else throw e}
+}
+async function saveEmp(id,obj){
+  if(local){over[id]=obj;lsPut();rebuildEmps();renderAll();return}
+  await db.doc("karyawan/"+id).set(obj);
+}
+async function dropEmp(id){
+  if(local){delete over[id];lsPut();rebuildEmps();renderAll();return}
+  await db.doc("karyawan/"+id).delete();
+}
+async function saveDoc(path,obj){if(local){lsPut();renderAll();return}await db.doc(path).set(obj)}
+
+/* ---------- ABSEN ---------- */
+const sid=(d,t)=>d+"_"+String(t).replace(":","");
+const dayTimes=d=>{const s=new Set(slots);for(const x of Object.values(sessions))if(x.tanggal===d)s.add(normT(x.jam));return[...s].filter(Boolean).sort()};
+const okId=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{8,64}$/.test(v);
+const cleanFoto=a=>Array.isArray(a)?a.filter(f=>f&&okId(f.id)).map(f=>({id:f.id,tipe:f.tipe==="pdf"?"pdf":"img",nama:String(f.nama||"").slice(0,120),t:String(f.t||"")})):[];
+function loadSel(){const s=sessions[sid(st.date,st.hour)];st.sel=new Set(s?s.peserta||[]:[]);st.foto=cleanFoto(s&&s.foto);st.tr=new Set(s&&Array.isArray(s.trainer)?s.trainer.filter(x=>typeof x==="string"):[]);st.jn=new Set(s&&Array.isArray(s.jenis)?s.jenis.filter(x=>typeof x==="string"):[]);st.fpend=new Set();$("#aNote").value=s?String(s.catatan||""):"";st.dirty=false}
+function renderPlates(){
+  $("#slots").innerHTML=dayTimes(st.date).map(h=>{const s=sessions[sid(st.date,h)];const n=s?(s.peserta||[]).length:0;
+    return `<button class="slot${h===st.hour?" on":""}" data-h="${esc(h)}" aria-pressed="${h===st.hour}">${esc(tl(h))}<small>${slotName(h)}${slots.includes(h)?"":T(" · tambahan")}</small>${n?`<span class="n">${n}</span>`:""}${slots.includes(h)?`<span class="x" role="button" aria-label="${esc(T("Hapus jam {0}",tl(h)))}" data-x="${esc(h)}">×</span>`:""}</button>`}).join("");
+}
+function dayOthers(){const m={};for(const h of dayTimes(st.date)){if(h===st.hour)continue;const s=sessions[sid(st.date,h)];if(s)(s.peserta||[]).forEach(n=>(m[n]=m[n]||[]).push(tl(h)))}return m}
+const openG=new Set();
+function renderRoster(){
+  const q=$("#aQ").value.trim().toLowerCase(),dv=$("#aDiv").value,oth=dayOthers(),dis=st.hour==null||!can("staff");
+  const G=[];
+  for(const e of act()){
+    if(dv&&e.div!==dv)continue;
+    if(q&&!srch(e).includes(q))continue;
+    let g=G[G.length-1];if(!g||g.d!==e.div)G.push(g={d:e.div,l:[]});g.l.push(e);
+  }
+  const html=G.map(g=>{
+    const open=!!q||!!dv||openG.has(g.d),n=g.l.filter(e=>st.sel.has(e.id)).length,all=n===g.l.length;
+    return `<div class="dep${open?" open":""}"><div class="grp"><button class="gh" data-g="${esc(g.d)}" aria-expanded="${open}"><span class="cv">›</span><span class="gn">${esc(dn(g.d))}</span><span class="gc${n?" on":""}">${n?n+" / ":""}${g.l.length}</span></button><button class="ga" data-ga="${esc(g.d)}"${dis?" disabled":""}>${T(all?"Batal semua":"Pilih semua")}</button></div>`+
+    (open?`<div class="dl">`+g.l.map(e=>{const o=oth[e.id];return `<label class="emp"><input type="checkbox" data-nik="${esc(e.id)}"${st.sel.has(e.id)?" checked":""}${dis?" disabled":""}><span><div class="nm">${esc(e.nama)}</div><div class="jb">${esc(e.nik)} · ${esc(e.jab)}</div></span>${o?`<span class="tag">${esc(T("sudah {0}",o.join(", ")))}</span>`:""}</label>`}).join("")+`</div>`:"")+`</div>`}).join("");
+  $("#roster").innerHTML=html||`<p class="note">${T(emps.length?"Tidak ada karyawan yang cocok.":"Belum ada data karyawan. Admin dapat mengimpornya di Pengaturan → Karyawan.")}</p>`;
+}
+$("#roster").addEventListener("click",e=>{
+  const h=e.target.closest("[data-g]");if(h){const g=h.dataset.g;openG.has(g)?openG.delete(g):openG.add(g);renderRoster();return}
+  const a=e.target.closest("[data-ga]");if(!a||st.hour==null)return;
+  const q=$("#aQ").value.trim().toLowerCase(),l=act().filter(x=>x.div===a.dataset.ga&&(!q||srch(x).includes(q)));
+  const all=l.every(x=>st.sel.has(x.id));l.forEach(x=>all?st.sel.delete(x.id):st.sel.add(x.id));st.dirty=true;renderRoster();renderSel();renderMSum()});
+function renderSel(){
+  const has=st.hour!=null;
+  $("#selTitle").textContent=has?hl(st.hour):T("Pilih sesi latihan");
+  $("#selN").textContent=st.sel.size;
+  $("#selChips").innerHTML=[...st.sel].map(n=>byId[n]||{id:n,nik:n,nama:n}).sort((a,b)=>(a.no||999)-(b.no||999)).map(e=>`<span class="chip">${esc(e.nama)}<button aria-label="${esc(T("Hapus {0}",e.nama))}" data-rm="${esc(e.id)}">×</button></span>`).join("")||`<span class="note">${T(has?"Centang nama karyawan yang ikut latihan di sesi ini.":"Pilih salah satu sesi di atas untuk mulai mencatat.")}</span>`;
+  const exists=has&&!!sessions[sid(st.date,st.hour)];
+  $("#btnSave").disabled=!has||(!st.dirty);$("#btnSave").textContent=has?T("Simpan absensi")+" · "+T("{0} orang",st.sel.size):T("Simpan absensi");$("#btnClear").disabled=!has||!st.sel.size;
+  $("#btnDel").classList.toggle("hidden",!exists);
+  $("#selState").textContent=!has?"":T(st.dirty?"Ada perubahan yang belum disimpan.":exists?"Tersimpan.":"");
+}
+function renderDay(){
+  const list=dayTimes(st.date).map(h=>[h,sessions[sid(st.date,h)]]).filter(x=>x[1]);
+  const tot=list.reduce((a,x)=>a+(x[1].peserta||[]).length,0);
+  $("#aDayInfo").textContent=fmtD(st.date);
+  $("#dayTitle").textContent=T("Sesi {0} · {1} sesi, {2} kehadiran",fmtD(st.date),list.length,tot);
+  $("#dayList").innerHTML=list.length?`<div class="slist dlist">`+list.map(([h,s])=>{const n=(s.peserta||[]).length,tr=Array.isArray(s.trainer)?s.trainer.map(trName).filter(Boolean):[],fc=cleanFoto(s.foto).length;
+    const jn=Array.isArray(s.jenis)?s.jenis.map(jnName).filter(Boolean):[];const meta=[jn.length?`<b class="jnm">${esc(jn.join(", "))}</b>`:"",s.catatan?esc(s.catatan):"",tr.length?esc(T("Trainer: {0}",tr.join(", "))):"",fc?`<span class="cam">${CAM}${fc}</span>`:"",s.oleh&&s.oleh.nama?esc(T("dicatat oleh {0}",String(s.oleh.nama).slice(0,60))):""].filter(Boolean).join('<span class="dot2">·</span>');
+    const names=(s.peserta||[]).map(x=>byId[x]?byId[x].nama:x).join(", ");
+    return `<div class="srow${h===st.hour?" cur":""}" data-open="${esc(h)}" role="button" tabindex="0" aria-label="${esc(T("Buka {0}",hl(h)))}"><span class="sic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="st"><b>${esc(hl(h))} <em>${esc(slotName(h))}</em></b>${meta?`<small class="sm">${meta}</small>`:""}<small class="snm">${names?esc(names):esc(T("Belum ada peserta"))}</small></span><span class="sv"><b class="${n?"":"z"}">${n}</b><small>${T("orang")}</small></span><span class="chev" aria-hidden="true">›</span></div>`}).join("")+`</div>`:`<p class="note">${T("Belum ada sesi tercatat di tanggal ini.")}</p>`;
+}
+const trName=id=>{const x=trainers.find(t=>t.id===id);return x?x.nama:""};
+const ini=n=>String(n).trim().split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+function renderTr(){const dis=st.hour==null||!can("staff");
+  $("#trList").innerHTML=trainers.map(x=>`<button class="trc${st.tr.has(x.id)?" on":""}" data-tr="${esc(x.id)}" aria-pressed="${st.tr.has(x.id)}"${dis?" disabled":""}><span class="av">${esc(ini(x.nama))}</span><span>${esc(x.nama)} <small>${esc(T(x.level))}</small></span></button>`).join("")||`<span class="note">${T("Belum ada trainer.")}</span>`}
+$("#trList").addEventListener("click",e=>{const b=e.target.closest("[data-tr]");if(!b||b.disabled)return;const id=b.dataset.tr;st.tr.has(id)?st.tr.delete(id):st.tr.add(id);st.dirty=true;renderTr();renderSel();renderMSum()});
+function openSess(h){if(st.dirty&&st.hour!==h&&!confirmLeave())return;st.hour=h;loadSel();renderAbsen();if(MQ.matches){mOpen("pes",true);mOpen("tr",true);mOpen("note",true);mOpen("foto",true);const x=$("#mi-pes");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})}else{const p=$(".sel");if(p)p.scrollIntoView({behavior:"smooth",block:"start"})}toast(T("{0} dibuka untuk diedit",hl(h)))}
+let leaveAsk=0;function confirmLeave(){if(Date.now()-leaveAsk<4000)return true;leaveAsk=Date.now();toast("Ada perubahan yang belum disimpan. Klik lagi untuk tetap pindah.");return false}
+$("#dayList").addEventListener("click",e=>{if(e.target.closest("[data-lb],[data-pdf],a"))return;const r=e.target.closest("[data-open]");if(r)openSess(r.dataset.open)});
+$("#dayList").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.open){e.preventDefault();openSess(e.target.dataset.open)}});
+const jnName=id=>{const x=jenis.find(j=>j.id===id);return x?x.nama:""};
+function renderJn(){const sel=$("#jnSel"),dis=st.hour==null||!can("staff"),cur=[...st.jn][0]||"";
+  sel.innerHTML=`<option value="">${esc(T("— Pilih jenis latihan —"))}</option>`+jenis.map(x=>`<option value="${esc(x.id)}">${esc(x.nama)}</option>`).join("")+(cur&&!jenis.some(x=>x.id===cur)?`<option value="${esc(cur)}">${esc(T("(jenis lama)"))}</option>`:"")+(can("admin")?`<option value="__new">${esc(T("+ Tambah jenis latihan baru…"))}</option>`:"");
+  sel.value=cur;sel.disabled=dis;if(dis)$("#jnAdd").classList.add("hidden")}
+$("#jnSel").addEventListener("change",e=>{const v=e.target.value;
+  if(v==="__new"){e.target.value=[...st.jn][0]||"";$("#jnAdd").classList.remove("hidden");$("#jnAddIn").value="";setTimeout(()=>$("#jnAddIn").focus(),30);return}
+  st.jn=new Set(v?[v]:[]);st.dirty=true;renderSel();if(typeof renderMSum==="function")renderMSum()});
+const jnAddClose=()=>{$("#jnAdd").classList.add("hidden");$("#jnAddIn").value=""};
+$("#jnAddX").addEventListener("click",jnAddClose);
+$("#jnAddIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#jnAddOk").click()}if(e.key==="Escape")jnAddClose()});
+$("#jnAddOk").addEventListener("click",async()=>{const v=$("#jnAddIn").value.trim();if(!v){toast("Nama tidak boleh kosong");return}
+  const ex=jenis.find(x=>x.nama.toLowerCase()===v.toLowerCase());let id;
+  if(ex){id=ex.id}else{id=newId("j");await saveJn([...jenis,{id,nama:v}],T("{0} ditambahkan",v))}
+  st.jn=new Set([id]);st.dirty=true;jnAddClose();renderJn();renderSel();if(typeof renderMSum==="function")renderMSum()});
+function renderAbsen(){renderPlates();renderRoster();renderSel();renderTr();renderJn();renderFoto();renderDay();if(typeof renderMSum==="function")renderMSum()}
+
+$("#slots").addEventListener("click",async e=>{
+  const x=e.target.closest("[data-x]");
+  if(x){e.stopPropagation();const h=x.dataset.x;if(slots.length<=1){toast("Minimal satu jam sesi");return}
+    if(x.dataset.c!=="1"){x.dataset.c="1";x.textContent="?";toast(T("Klik × lagi untuk menghapus jam {0}",tl(h)));return}
+    await saveSlots(slots.filter(s=>s!==h));toast(T("Jam {0} dihapus dari daftar (data absensi tetap aman)",tl(h)));return}
+  const b=e.target.closest(".slot");if(!b)return;st.hour=b.dataset.h;loadSel();renderAbsen();if(MQ.matches){mOpen("sesi",false);mOpen("pes",true);mOpen("tr",true);mOpen("jn",true);setTimeout(()=>{const x=$("#mi-pes");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)}});
+$("#btnEditT").addEventListener("click",()=>{const w=$("#slotWrap");w.classList.toggle("edit");$("#btnEditT").textContent=T(w.classList.contains("edit")?"Selesai":"Atur jam sesi")});
+$("#btnAddT").addEventListener("click",async()=>{const v=$("#newTime").value;if(!/^\d\d:\d\d$/.test(v)){toast("Isi jam dulu, mis. 19:00");return}
+  if(slots.includes(v)){toast(T("Jam {0} sudah ada",tl(v)));return}
+  await saveSlots([...slots,v].sort());$("#newTime").value="";toast(T("Sesi {0} ditambahkan",tl(v)))});
+async function saveSlots(a){slots=a;if(local){lsPut();renderAll();return}
+  try{await db.doc("pengaturan/jam").set({daftar:a})}catch(e){toast("Gagal menyimpan jam")}renderAll()}
+$("#aDate").addEventListener("change",e=>{if(!e.target.value)return;st.date=e.target.value;if(st.hour!=null)loadSel();renderAbsen()});
+$("#aQ").addEventListener("input",renderRoster);$("#aDiv").addEventListener("change",renderRoster);
+$("#roster").addEventListener("change",e=>{const c=e.target.closest("input[data-nik]");if(!c)return;c.checked?st.sel.add(c.dataset.nik):st.sel.delete(c.dataset.nik);st.dirty=true;const sc=$("#roster").scrollTop;renderRoster();$("#roster").scrollTop=sc;renderSel();renderMSum()});
+$("#selChips").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;st.sel.delete(b.dataset.rm);st.dirty=true;renderRoster();renderSel();renderMSum()});
+$("#aNote").addEventListener("input",()=>{if(st.hour!=null){st.dirty=true;renderSel()}});
+$("#btnClear").addEventListener("click",()=>{st.sel.clear();st.dirty=true;renderRoster();renderSel()});
+$("#btnSave").addEventListener("click",async()=>{
+  if(st.hour==null)return;const id=sid(st.date,st.hour);const b=$("#btnSave");b.disabled=true;
+  const obj=(st.sel.size||st.foto.length)?{tanggal:st.date,jam:st.hour,peserta:[...st.sel],catatan:$("#aNote").value.trim().slice(0,200),foto:st.foto,trainer:[...st.tr],jenis:[...st.jn],oleh:curAcc?{id:curAcc.id,nama:curAcc.nama}:(sessions[id]&&sessions[id].oleh)||null,diubah:new Date().toISOString()}:null;
+  try{await saveSession(id,obj);if(obj)sessions[id]=obj;else delete sessions[id];st.dirty=false;st.fpend=new Set();toast(obj?T("Absensi {0} disimpan · {1} orang",hl(st.hour),st.sel.size):"Sesi dikosongkan");renderAll()}
+  catch(e){toast(T("Gagal menyimpan: ")+(e&&e.message||T("coba lagi")));b.disabled=false}
+});
+const delBtn=$("#btnDel");
+delBtn.addEventListener("click",async()=>{
+  if(delBtn.dataset.c!=="1"){delBtn.dataset.c="1";delBtn.textContent=T("Klik lagi untuk konfirmasi hapus");setTimeout(()=>{delBtn.dataset.c="";delBtn.textContent=T("Hapus sesi ini")},3000);return}
+  delBtn.dataset.c="";delBtn.textContent=T("Hapus sesi ini");const id=sid(st.date,st.hour);
+  try{await saveSession(id,null);delete sessions[id];st.sel.clear();st.dirty=false;toast("Sesi dihapus");renderAll()}catch(e){toast("Gagal menghapus")}
+});
+
+/* ---------- LAPORAN ---------- */
+const rs={month:st.date.slice(0,7)};
+function monthSess(m){return Object.entries(sessions).filter(([k,s])=>k.slice(0,7)===m).map(([k,s])=>s)}
+function inDiv(n){const dv=$("#rDiv").value;if(!dv)return true;const e=byId[n];return e&&e.div===dv}
+function svgBars(sel,labels,vals,opt){
+  const box=$(sel),s=box.querySelector("svg");
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+    const narrow=W<520,pl=30,pr=8,pt=18,pb=26,iw=W-pl-pr,ih=H-pt-pb,mx=Math.max(1,...vals);
+    const step=Math.max(1,Math.ceil(mx/4)),top=Math.ceil(mx/step)*step,bw=iw/vals.length;
+    let g="";for(let v=0;v<=top;v+=step){const y=pt+ih-ih*v/top;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}</text>`}
+    const every=narrow?Math.ceil(vals.length/8):(vals.length>20?2:1);
+    vals.forEach((v,i)=>{const h=ih*v/top,x=pl+i*bw+bw*.15,w=bw*.7,y=pt+ih-h;
+      g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,v?2:0)}" rx="3" fill="${opt.color(i)}"><title>${esc(labels[i])}: ${v}</title></rect>`;
+      if(v&&!narrow&&bw>16)g+=`<text x="${x+w/2}" y="${y-4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${v}</text>`;
+      if(i%every===0)g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(opt.short(i))}</text>`});
+    s.innerHTML=g};
+  if(!box._ro){box._ro=new ResizeObserver(()=>box._draw&&box._draw());box._ro.observe(s)}
+  box._draw=draw;draw();
+}
+function bars(sel,rows,color){const mx=Math.max(1,...rows.map(r=>r[1]));$(sel).innerHTML=rows.map(r=>`<div class="bar"><span class="lb" title="${esc(r[0])}">${esc(r[0])}</span><span class="tr"><span class="f" style="display:block;width:${r[1]/mx*100}%;background:${color}"></span></span><span class="k">${esc(r[2]??r[1])}</span></div>`).join("")||`<p class="note">${T("Belum ada data.")}</p>`}
+function rekap(m){
+  const[y,mo]=m.split("-").map(Number),nd=new Date(y,mo,0).getDate();
+  const per={},daily={};
+  for(const s of monthSess(m))for(const n of s.peserta||[]){if(!inDiv(n))continue;per[n]=(per[n]||0)+1;const d=+s.tanggal.slice(8,10);((daily[n]=daily[n]||{})[d]=(daily[n][d]||0)+1)}
+  return{y,mo,nd,per,daily};
+}
+function renderLaporan(){
+  const m=rs.month,dv=$("#rDiv").value;if(!m)return;const R=rekap(m);const ss=monthSess(m);
+  $("#rTitle").textContent=T("Laporan {0}",monY(R.mo-1,R.y))+(dv?" · "+dn(dv):"");
+  const R0=R;const pool=emps.filter(e=>(e.aktif||R0.per[e.id])&&(!dv||e.div===dv));
+  const dayV=Array(R.nd).fill(0),hourV={};let total=0,nS=0;
+  for(const s of ss){const p=(s.peserta||[]).filter(inDiv);if(!p.length)continue;nS++;total+=p.length;dayV[+s.tanggal.slice(8,10)-1]+=p.length;const j=normT(s.jam);hourV[j]=(hourV[j]||0)+p.length}
+  const uniq=Object.keys(R.per).length;const busiest=Object.entries(hourV).sort((a,b)=>b[1]-a[1])[0];
+  const actDays=dayV.filter(v=>v).length;
+  $("#kpis").innerHTML=[[total,T("total kehadiran bulan ini")],[nS,T("sesi latihan")],[`${uniq}<small style="font-size:.5em"> / ${pool.length}</small>`,T("karyawan ikut latihan")],[nS?(LANG==="id"?(total/nS).toFixed(1).replace(".",","):(total/nS).toFixed(1)):"0",T("rata-rata peserta per sesi")],[busiest?tl(busiest[0]):"—",T("sesi terpadat")],[actDays,T("hari ada latihan")]].map(k=>`<div class="kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("");
+  svgBars("#figDay",dayV.map((_,i)=>fmtD(m+"-"+pad(i+1))),dayV,{color:i=>{const w=new Date(R.y,R.mo-1,i+1).getDay();return w===0||w===6?"var(--yel)":"var(--red)"},short:i=>String(i+1)});
+  bars("#barHour",Object.keys(hourV).sort().map(h=>[hl(h),hourV[h]]),"var(--blue)");
+  const dr=divs().filter(d=>!dv||d===dv).map(d=>{const mem=emps.filter(e=>e.div===d&&(e.aktif||R.per[e.id]));const t=mem.reduce((a,e)=>a+(R.per[e.id]||0),0);const a=mem.filter(e=>R.per[e.id]).length;return[dn(d),t,`${t} · ${a}/${mem.length}`]}).sort((a,b)=>b[1]-a[1]);
+  bars("#barDiv",dr.filter(r=>r[1]),"var(--red)");
+  const tv2={};for(const s of ss){const p=(s.peserta||[]).filter(inDiv);if(!p.length||!Array.isArray(s.trainer))continue;for(const id of s.trainer){const o=tv2[id]=tv2[id]||{s:0,p:0};o.s++;o.p+=p.length}}
+  {const jv={};for(const s of ss){const p=(s.peserta||[]).filter(inDiv);if(!p.length||!Array.isArray(s.jenis))continue;for(const id of s.jenis){const o=jv[id]=jv[id]||{s:0,p:0};o.s++;o.p+=p.length}}
+   window.__jv=jv;bars("#barJn",Object.entries(jv).map(([id,o])=>[jnName(id)||"—",o.s,T("{0} sesi · {1} peserta",o.s,o.p)]).sort((a,b)=>b[1]-a[1]),"var(--indigoc)")}
+  bars("#barTr",Object.entries(tv2).map(([id,o])=>[trName(id)||"—",o.s,T("{0} sesi · {1} peserta",o.s,o.p)]).sort((a,b)=>b[1]-a[1]),"#0059c9");
+  const tLab=[],tv=[];for(let i=11;i>=0;i--){const d=new Date(R.y,R.mo-1-i,1);const k=d.getFullYear()+"-"+pad(d.getMonth()+1);tLab.push(monY(d.getMonth(),d.getFullYear()));tv.push(monthSess(k).reduce((a,s)=>a+(s.peserta||[]).filter(inDiv).length,0))}
+  svgBars("#figTrend",tLab,tv,{color:i=>i===11?"var(--red)":"var(--blue)",short:i=>LANG==="ko"?MON.ko[(R.mo-1-11+i+120)%12]:BLN[(R.mo-1-11+i+120)%12].slice(0,3)});
+  const mx=$("#rMx").checked;
+  $("#recSub").textContent=T("{0} karyawan · {1} hadir minimal sekali · {2} belum pernah",pool.length,uniq,pool.length-uniq);
+  const days=[...Array(R.nd)].map((_,i)=>i+1),we=d=>{const w=new Date(R.y,R.mo-1,d).getDay();return w===0||w===6};
+  let h=`<table class="${mx?"mx":"elist"}"><thead><tr><th class="n c-no">${T("No")}</th><th class="l c-nik">NIK</th><th class="l c-nm">${T("Nama")}</th><th class="l c-jb">${T("Jabatan")}</th><th class="l c-dv">${T("Departemen")}</th>${mx?days.map(d=>`<th class="${we(d)?"we":""}">${d}</th>`).join(""):""}<th class="n">${T("Total hadir")}</th></tr></thead><tbody>`;
+  h+=pool.map(e=>{const t=R.per[e.id]||0,dd=R.daily[e.id]||{};return `<tr><td class="n c-no">${e.no}</td><td class="l c-nik" style="white-space:nowrap">${esc(e.nik)}</td><td class="l c-nm">${esc(e.nama)}</td><td class="l c-jb">${esc(e.jab)}</td><td class="l c-dv">${esc(dn(e.div))}${e.aktif?"":`<span class="badge">${T("nonaktif")}</span>`}</td>${mx?days.map(d=>`<td class="${dd[d]?"x":we(d)?"we":""}">${dd[d]||""}</td>`).join(""):""}<td class="n c-tot ${t?"tot":""}"><span class="lbl">${T("Total hadir")}</span>${t}</td></tr>`}).join("");
+  h+=`</tbody><tfoot><tr class="c-foot"><td class="c-no"></td><td class="c-nik"></td><td class="l c-nm"><b>${T("Total")}</b></td><td class="c-jb"></td><td class="c-dv"></td>${mx?days.map(d=>`<td><b>${dayV[d-1]||""}</b></td>`).join(""):""}<td class="n tot">${total}</td></tr></tfoot></table>`;
+  renderGallery(m);$("#recWrap").innerHTML=h;
+  {const rv=(k,v)=>{const el=$("#rv-"+k);if(el)el.textContent=v};
+   rv("sum",T("{0} kehadiran",total));rv("day",T("{0} hari ada latihan",actDays));rv("ses",busiest?T("Terpadat {0}",tl(busiest[0])):"—");
+   rv("dep",dr.find(r=>r[1])?dr.find(r=>r[1])[0]:"—");
+   const tt=Object.entries(tv2).sort((a,b)=>b[1].s-a[1].s)[0];rv("tr",tt?(trName(tt[0])||"—")+" · "+T("{0} sesi",tt[1].s):"—");
+   {const jt=Object.entries(window.__jv||{}).sort((a,b)=>b[1].s-a[1].s)[0];rv("jn",jt?(jnName(jt[0])||"—")+" · "+T("{0} sesi",jt[1].s):"—")}rv("tren",T("Rata-rata {0}/bulan",Math.round(tv.reduce((a,b)=>a+b,0)/12)));rv("rek",T("{0} dari {1} hadir",uniq,pool.length))}$("#mxHint").classList.toggle("hidden",!mx);
+}
+function csv(){
+  const R=rekap(rs.month),dv=$("#rDiv").value,pool=emps.filter(e=>(e.aktif||R.per[e.id])&&(!dv||e.div===dv)),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const days=[...Array(R.nd)].map((_,i)=>i+1);
+  const L=[[T("Rekap Absensi Gym {0}",monY(R.mo-1,R.y))+(dv?" - "+dn(dv):"")],[T("No"),"NIK",T("Nama"),T("Jabatan"),T("Departemen"),...days,T("Total")]];
+  pool.forEach(e=>{const dd=R.daily[e.id]||{};L.push([e.no,e.nik,e.nama,e.jab,dn(e.div),...days.map(d=>dd[d]||""),R.per[e.id]||0])});
+  return "﻿"+L.map(r=>r.map(q).join(";")).join("\r\n");
+}
+$("#rMonth").addEventListener("change",e=>{if(e.target.value){rs.month=e.target.value;renderLaporan()}});
+$("#rDiv").addEventListener("change",renderLaporan);$("#rMx").addEventListener("change",renderLaporan);
+$("#btnCsv").addEventListener("click",async()=>{if(!dl){toast("Unduhan tidak tersedia di tampilan ini — gunakan Salin rekap");return}
+  try{await dl.save({filename:`Rekap Absensi Gym ${rs.month}.csv`,data:csv()});toast("Rekap diunduh")}catch(e){if(e&&e.code!=="declined")toast("Unduhan gagal — gunakan Salin rekap")}});
+$("#btnCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(csv().slice(1).replace(/;/g,"\t").replace(/"/g,""));toast("Rekap disalin — tempel ke Excel")}catch(e){toast("Tidak bisa menyalin di tampilan ini")}});
+
+/* ---------- KARYAWAN ---------- */
+let kDivSel="";
+function renderKaryawan(){
+  const all={};for(const s of Object.values(sessions))for(const n of s.peserta||[])all[n]=(all[n]||0)+1;
+  const A=act(),non=emps.length-A.length;
+  $("#kTotal").textContent=A.length;$("#hdrCount").textContent=A.length;$("#hdrCo").textContent=company;
+  $("#kSub").textContent=non?T("+ {0} nonaktif",non):"";
+  const dl=divs().map(d=>[d,A.filter(e=>e.div===d).length]).filter(x=>x[1]);if(kDivSel&&!dl.some(x=>x[0]===kDivSel))kDivSel="";
+  $("#kDivs").innerHTML=`<button class="dv${kDivSel?"":" on"}" data-kd="" aria-pressed="${!kDivSel}"><b>${A.length}</b>${T("Semua")}</button>`+dl.map(([d,n])=>`<button class="dv${kDivSel===d?" on":""}" data-kd="${esc(d)}" aria-pressed="${kDivSel===d}"><b>${n}</b>${esc(dn(d))}</button>`).join("");
+  const q=$("#kQ").value.trim().toLowerCase();
+  $("#kBody").innerHTML=emps.filter(e=>(!kDivSel||e.div===kDivSel)&&(!q||srch(e).includes(q))).map(e=>`<tr><td class="n c-no">${e.no}</td><td class="c-nik" style="white-space:nowrap">${esc(e.nik)}</td><td class="c-nm"><b>${esc(e.nama)}</b>${e.aktif?"":`<span class="badge">${T("nonaktif")}</span>`}</td><td class="c-jb">${esc(e.jab)}</td><td class="c-dv">${esc(dn(e.div))}</td><td class="n c-tot"><span class="lbl">${T("Total hadir")}</span>${all[e.id]||0}</td><td class="c-act"><button class="lnk" data-min="admin" data-ed="${esc(e.id)}">${T("Edit")}</button></td></tr>`).join("");
+}
+$("#kQ").addEventListener("input",renderKaryawan);
+$("#kDivs").addEventListener("click",e=>{const b=e.target.closest("[data-kd]");if(!b)return;const d=b.dataset.kd;kDivSel=(kDivSel===d)?"":d;renderKaryawan();
+  const tb=$("#kBody").closest(".card");if(tb&&kDivSel)tb.scrollIntoView({behavior:"smooth",block:"start"})});
+
+/* ---------- PENGATURAN ---------- */
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function renderSum(){const sv=(k,v)=>{const el=$("#sv-"+k);if(el)el.textContent=v};const A=act().length;
+  sv("co",company);sv("lang",{id:"Bahasa Indonesia",en:"English",ko:"한국어"}[LANG]);sv("jam",slots.map(tl).join(" · "));sv("jn",T("{0} jenis",jenis.length));sv("tr",trainers.map(x=>x.nama).join(", ")||"—");sv("dep",T("{0} departemen",depts.length));sv("kar",T("{0} aktif",A));sv("sec",T("{0} akun",accList().length))}
+function renderJnSet(){if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.jnn)return;
+  $("#jnSet").innerHTML=jenis.map((x,i)=>`<div class="dpr"><input value="${esc(x.nama)}" data-jnn="${esc(x.id)}" aria-label="${T("Nama jenis latihan")}" maxlength="40"><button class="ib ok" data-jns="${esc(x.id)}" aria-label="${T("Simpan nama")}">✓</button><button class="ib" data-jnu="${i}" ${i?"":"disabled"} aria-label="${T("Naikkan")}">↑</button><button class="ib" data-jnd="${i}" ${i<jenis.length-1?"":"disabled"} aria-label="${T("Turunkan")}">↓</button><button class="ib del" data-jnx="${esc(x.id)}" aria-label="${T("Hapus jenis latihan")}">🗑</button></div>`).join("")||`<p class="note">${T("Belum ada jenis latihan.")}</p>`}
+async function saveJn(a,msg){jenis=a;try{await saveDoc("pengaturan/jenis",{daftar:a});if(msg)toast(msg)}catch(x){toast("Gagal menyimpan")}renderAll()}
+$("#jnForm").addEventListener("submit",async e=>{e.preventDefault();const v=$("#jnNew").value.trim();if(!v)return;if(jenis.some(x=>x.nama.toLowerCase()===v.toLowerCase())){toast("Jenis latihan sudah ada");return}$("#jnNew").value="";await saveJn([...jenis,{id:newId("j"),nama:v}],T("{0} ditambahkan",v))});
+$("#jnSet").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.jnn){e.preventDefault();e.target.nextElementSibling.click()}});
+$("#jnSet").addEventListener("click",async e=>{const s=e.target.closest("[data-jns]");if(s){const id=s.dataset.jns,inp=s.previousElementSibling,v=inp.value.trim();if(!v){toast("Nama tidak boleh kosong");return}inp.blur();await saveJn(jenis.map(x=>x.id===id?{id,nama:v}:x),"Jenis latihan disimpan");return}
+  const u=e.target.closest("[data-jnu],[data-jnd]");if(u){const i=+(u.dataset.jnu??u.dataset.jnd),j=u.dataset.jnu!=null?i-1:i+1;const a=jenis.slice();[a[i],a[j]]=[a[j],a[i]];await saveJn(a);return}
+  const d=e.target.closest("[data-jnx]");if(d){if(d.dataset.c!=="1"){d.dataset.c="1";d.textContent="?";toast("Klik lagi untuk menghapus jenis latihan");return}await saveJn(jenis.filter(x=>x.id!==d.dataset.jnx),"Jenis latihan dihapus")}});
+function renderTrSet(){if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.tn)return;
+  $("#trSet").innerHTML=trainers.map((x,i)=>`<div class="dpr"><input value="${esc(x.nama)}" data-tn="${esc(x.id)}" aria-label="${T("Nama trainer")}" maxlength="40"><select data-tl="${esc(x.id)}" aria-label="Level" style="flex:0 1 130px"><option value="Manager"${x.level==="Manager"?" selected":""}>${T("Manager")}</option><option value="Staff"${x.level!=="Manager"?" selected":""}>${T("Staff")}</option></select><button class="ib ok" data-ts="${esc(x.id)}" aria-label="${T("Simpan nama")}">✓</button><button class="ib del" data-td="${esc(x.id)}" aria-label="${T("Hapus trainer")}">🗑</button></div>`).join("")||`<p class="note">${T("Belum ada trainer.")}</p>`}
+async function saveTr(a,msg){trainers=a;try{await saveDoc("pengaturan/trainer",{daftar:a});if(msg)toast(msg)}catch(x){toast("Gagal menyimpan")}renderAll()}
+function renderSet(){renderSum();renderTrSet();renderJnSet();
+  if(document.activeElement!==$("#coName"))$("#coName").value=company;
+  $("#tList").innerHTML=slots.map(h=>`<span class="tchip">${esc(tl(h))}<button data-tx="${esc(h)}" aria-label="${esc(T("Hapus jam {0}",tl(h)))}">×</button></span>`).join("");
+  const cnt=d=>emps.filter(e=>e.div===d).length;
+  const foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.dn:null;
+  if(!foc)$("#dList").innerHTML=depts.map((d,i)=>{const n=cnt(d.id);return `<div class="dpr"><input value="${esc(d.nama)}" data-dn="${esc(d.id)}" aria-label="${T("Nama departemen")}" maxlength="60"><button class="ib ok" data-ds="${esc(d.id)}" title="${T("Simpan nama")}" aria-label="${T("Simpan nama")}">✓</button><span class="cnt">${T("{0} org",n)}</span><button class="ib" data-up="${i}" ${i?"":"disabled"} aria-label="${T("Naikkan")}">↑</button><button class="ib" data-dw="${i}" ${i<depts.length-1?"":"disabled"} aria-label="${T("Turunkan")}">↓</button><button class="ib del" data-dd="${esc(d.id)}" ${n?`disabled title="${T("Pindahkan karyawannya dulu")}"`:""} aria-label="${T("Hapus departemen")}">🗑</button></div>`}).join("");
+  const sel=$("#eDiv"),v=sel.value;sel.innerHTML=`<option value="">${T("Semua departemen")}</option>`+divs().map(d=>`<option value="${esc(d)}">${esc(dn(d))}</option>`).join("");sel.value=divs().includes(v)?v:"";
+  const q=$("#eQ").value.trim().toLowerCase(),dv=sel.value,sv=$("#eSt").value;
+  const L=emps.filter(e=>(!dv||e.div===dv)&&(!q||srch(e).includes(q))&&(sv===""||(sv==="1")===e.aktif));
+  $("#eSub").textContent=T("{0} aktif · {1} nonaktif · {2} ditampilkan",act().length,emps.length-act().length,L.length);
+  $("#eBody").innerHTML=L.map(e=>`<tr><td class="n c-no">${e.no}</td><td class="c-nik" style="white-space:nowrap">${esc(e.nik)}</td><td class="c-nm"><b>${esc(e.nama)}</b>${e.aktif?"":`<span class="badge">${T("nonaktif")}</span>`}</td><td class="c-jb">${esc(e.jab)}</td><td class="c-dv">${esc(dn(e.div))}</td><td class="c-act"><button class="btn" style="min-height:38px" data-ed="${esc(e.id)}">${T("Edit")}</button></td></tr>`).join("")||`<tr><td colspan="6" class="note">${T("Tidak ada karyawan yang cocok.")}</td></tr>`;
+}
+$("#coForm").addEventListener("submit",async e=>{e.preventDefault();const v=$("#coName").value.trim()||DEF_CO;company=v;try{await saveDoc("pengaturan/umum",{perusahaan:v});toast("Nama perusahaan disimpan")}catch(x){toast("Gagal menyimpan")}renderAll()});
+$("#tAdd").addEventListener("click",async()=>{const v=$("#tNew").value;if(!/^\d\d:\d\d$/.test(v)){toast("Isi jam dulu, mis. 19:00");return}if(slots.includes(v)){toast(T("Jam {0} sudah ada",tl(v)));return}await saveSlots([...slots,v].sort());$("#tNew").value="";toast(T("Sesi {0} ditambahkan",tl(v)))});
+$("#tList").addEventListener("click",async e=>{const b=e.target.closest("[data-tx]");if(!b)return;if(slots.length<=1){toast("Minimal satu jam sesi");return}
+  if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="?";toast(T("Klik lagi untuk menghapus jam {0}",tl(b.dataset.tx)));return}
+  await saveSlots(slots.filter(s=>s!==b.dataset.tx));toast("Jam dihapus (riwayat absensi tetap aman)")});
+async function saveDepts(a,msg){depts=a;rebuildEmps();try{await saveDoc("pengaturan/departemen",{daftar:a});if(msg)toast(msg)}catch(x){toast("Gagal menyimpan departemen")}renderAll()}
+$("#dForm").addEventListener("submit",async e=>{e.preventDefault();const v=$("#dNew").value.trim();if(!v)return;if(depts.some(d=>d.nama.toLowerCase()===v.toLowerCase())){toast("Departemen sudah ada");return}
+  $("#dNew").value="";await saveDepts([...depts,{id:newId("d"),nama:v}],T("Departemen {0} ditambahkan",v))});
+$("#dList").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.dn){e.preventDefault();e.target.nextElementSibling.click()}});
+$("#dList").addEventListener("click",async e=>{
+  const s=e.target.closest("[data-ds]");if(s){const id=s.dataset.ds,inp=s.previousElementSibling,v=inp.value.trim();if(!v){toast("Nama tidak boleh kosong");return}
+    inp.blur();await saveDepts(depts.map(d=>d.id===id?{id,nama:v}:d),"Nama departemen disimpan");return}
+  const u=e.target.closest("[data-up],[data-dw]");if(u){const i=+(u.dataset.up??u.dataset.dw),j=u.dataset.up!=null?i-1:i+1;const a=depts.slice();[a[i],a[j]]=[a[j],a[i]];await saveDepts(a);return}
+  const d=e.target.closest("[data-dd]");if(d){if(d.dataset.c!=="1"){d.dataset.c="1";d.textContent="?";toast("Klik lagi untuk menghapus departemen");return}
+    await saveDepts(depts.filter(x=>x.id!==d.dataset.dd),"Departemen dihapus")}});
+$("#trForm").addEventListener("submit",async e=>{e.preventDefault();const v=$("#trNew").value.trim();if(!v)return;if(trainers.some(x=>x.nama.toLowerCase()===v.toLowerCase())){toast("Trainer sudah ada");return}
+  $("#trNew").value="";await saveTr([...trainers,{id:newId("t"),nama:v,level:$("#trLvl").value}],T("Trainer {0} ditambahkan",v))});
+$("#trSet").addEventListener("click",async e=>{const s=e.target.closest("[data-ts]");if(s){const id=s.dataset.ts,row=s.closest(".dpr"),v=row.querySelector("input").value.trim(),lv=row.querySelector("select").value;if(!v){toast("Nama tidak boleh kosong");return}
+    row.querySelector("input").blur();await saveTr(trainers.map(x=>x.id===id?{id,nama:v,level:lv}:x),"Trainer disimpan");return}
+  const d=e.target.closest("[data-td]");if(d){if(d.dataset.c!=="1"){d.dataset.c="1";d.textContent="?";toast("Klik lagi untuk menghapus trainer");return}await saveTr(trainers.filter(x=>x.id!==d.dataset.td),"Trainer dihapus")}});
+$("#trSet").addEventListener("change",e=>{const sl=e.target.closest("[data-tl]");if(sl)sl.closest(".dpr").querySelector("[data-ts]").click()});
+$("#eQ").addEventListener("input",renderSet);$("#eDiv").addEventListener("change",renderSet);$("#eSt").addEventListener("change",renderSet);
+
+/* edit dialog */
+const dlg=$("#dlg"),ef=$("#eForm");let edId=null;
+function openEdit(id){
+  const e=id?byId[id]:null;edId=id;
+  ef.div.innerHTML=divs().map(d=>`<option value="${esc(d)}">${esc(dn(d))}</option>`).join("");
+  ef.nik.value=e?e.nik:"";ef.nama.value=e?e.nama:"";ef.jab.value=e?e.jab:"";ef.div.value=e?e.div:($("#eDiv").value||depts[0]&&depts[0].id||"");ef.aktif.checked=e?e.aktif:true;
+  $("#eTitle").textContent=T(e?"Edit karyawan":"Tambah karyawan");$("#eDel").classList.toggle("hidden",!e);$("#eDel").dataset.c="";$("#eDel").textContent=T("Hapus");
+  $("#eMsg").textContent=e&&e.base?"":"";
+  try{dlg.showModal()}catch(x){dlg.setAttribute("open","")}
+  setTimeout(()=>ef.nama.focus(),30);
+}
+const closeDlg=()=>{try{dlg.close()}catch(x){dlg.removeAttribute("open")}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ed]");if(b)openEdit(b.dataset.ed)});
+$("#eAdd").addEventListener("click",()=>openEdit(null));
+$("#eCancel").addEventListener("click",closeDlg);
+ef.addEventListener("submit",async e=>{e.preventDefault();
+  const o={nik:ef.nik.value.trim(),nama:ef.nama.value.trim(),jab:ef.jab.value.trim(),div:ef.div.value,aktif:ef.aktif.checked,diubah:new Date().toISOString()};
+  if(!o.nik||!o.nama||!o.jab||!o.div){$("#eMsg").textContent=T("Lengkapi semua kolom.");return}
+  if(o.nik!=="-"&&emps.some(x=>x.nik===o.nik&&x.id!==edId)){$("#eMsg").textContent=T("NIK {0} sudah dipakai karyawan lain.",o.nik);return}
+  const id=edId||newId("k");if(!edId)o.dibuat=o.diubah;
+  $("#eSave").disabled=true;
+  try{await saveEmp(id,o);over[id]=o;rebuildEmps();closeDlg();toast(edId?T("Data {0} disimpan",o.nama):T("{0} ditambahkan",o.nama));renderAll()}
+  catch(x){$("#eMsg").textContent=T("Gagal menyimpan, coba lagi.")}finally{$("#eSave").disabled=false}});
+$("#eDel").addEventListener("click",async()=>{const b=$("#eDel"),e=byId[edId];if(!e)return;
+  if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent=T("Yakin hapus permanen?");$("#eMsg").textContent=T("Tips: untuk karyawan resign, cukup hilangkan centang Aktif supaya riwayat absensinya tetap tercatat dengan nama.");return}
+  try{if(e.base){const o={hapus:true,diubah:new Date().toISOString()};await saveEmp(edId,o);over[edId]=o}else{await dropEmp(edId);delete over[edId]}
+    rebuildEmps();closeDlg();toast(T("{0} dihapus",e.nama));renderAll()}catch(x){$("#eMsg").textContent=T("Gagal menghapus.")}});
+
+/* ---------- PERAN ---------- */
+let ROLE="staff";
+const RLAB={super:"Super Admin",admin:"Admin",staff:"Staff",view:"Hanya lihat"};
+const RK={view:0,staff:1,admin:2,super:3};
+const can=min=>RK[ROLE]>=RK[min];
+const fmtDT=s=>{const d=new Date(s);if(isNaN(d))return"";return fmtD(ymd(d))+" "+pad(d.getHours())+"."+pad(d.getMinutes())};
+function renderUsers(){$("#sv-usr").textContent="";}
+
+/* ---------- AKUN / LOGIN (Firebase Authentication) ---------- */
+const EMAIL_DOMAIN="users.absensi-gym.app";
+const toEmail=u=>u+"@"+EMAIL_DOMAIN;
+let fbApp=null,auth=null,fbUser=null,authKnown=false,booted=false,bootKnown=false,curAcc=null,meKnown=false;
+let accounts={},idleMin=15,unlocked=false,lkMode="check",lastAct=Date.now(),setupBusy=false;
+const pwOk=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+const score=p=>(p.length>=8)+(p.length>=12)+(/[A-Za-z]/.test(p)&&/\d/.test(p))+(/[^A-Za-z0-9]/.test(p))+(/[a-z]/.test(p)&&/[A-Z]/.test(p));
+const okUser=u=>/^[a-z0-9._-]{3,30}$/.test(u);
+const cleanAcc=(id,x)=>x&&["super","admin","staff"].includes(x.peran)?{id,username:String(x.username||""),nama:String(x.nama||x.username||"").slice(0,60),peran:x.peran,aktif:x.aktif===true,terakhir:String(x.terakhir||""),kunci:x.kunci===true}:null;
+const accList=()=>Object.values(accounts);
+const activeAcc=()=>accList().filter(a=>a.aktif);
+const idleMs=()=>idleMin*60000;
+function authMsg(e){const c=e&&e.code||"";
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c))return T("Username atau password salah.");
+  if(/too-many-requests/.test(c))return T("Terlalu banyak percobaan. Coba lagi beberapa menit lagi.");
+  if(/email-already-in-use/.test(c))return T("Username sudah dipakai.");
+  if(/network/.test(c))return T("Tidak ada koneksi internet.");
+  if(/weak-password/.test(c))return T("Password minimal 8 karakter dan berisi huruf serta angka.");
+  if(/permission-denied/.test(c))return T("Anda tidak punya izin untuk tindakan ini.");
+  return T("Terjadi kesalahan, coba lagi.")+(c?" ("+c+")":"")}
+function recompute(){const r=curAcc?curAcc.peran:"staff";
+  ROLE=r;document.body.dataset.role=r;const b=$("#roleB");b.dataset.r=r;b.textContent=T(RLAB[r]);
+  $("#whoB").textContent=curAcc?curAcc.nama:"";$("#whoB").classList.toggle("hidden",!curAcc);
+  renderAll()}
+function lockUI(mode,msg){lkMode=mode;const L=k=>$(k),on=(k,v)=>L(k).classList.toggle("hidden",!v);
+  L("#lkTitle").textContent=T(mode==="setup"?"Buat akun Super Admin":"Masuk ke Absensi Gym");
+  L("#lkText").textContent=T(msg||(mode==="setup"?"Belum ada akun pengguna. Buat akun Super Admin pertama, lalu tambahkan Admin dan Staff di Pengaturan.":mode==="login"?"Masukkan username dan password Anda.":"Memeriksa pengaturan keamanan…"));
+  on("#lkLN",mode==="setup");on("#lkLU",mode!=="check");on("#lkL1",mode!=="check");on("#lkL2",mode==="setup");on("#lkMeterW",mode==="setup");on("#lkGo",mode!=="check");on("#lkSkip",false);
+  L("#lkGo").textContent=T(mode==="setup"?"Buat akun & masuk":"Masuk");
+  L("#lkPw").autocomplete=mode==="setup"?"new-password":"current-password";
+  L("#lkErr").textContent="";L("#lkPw").value="";L("#lkPw2").value="";L("#lkMeter").style.width="0";
+  if(mode!=="check")setTimeout(()=>(mode==="setup"?L("#lkName"):L("#lkUser")).focus(),50);
+}
+function setLocked(v){unlocked=!v;document.body.classList.toggle("locked",v);$("#lockBtn").classList.toggle("hidden",!curAcc||v);if(!v)lastAct=Date.now()}
+let lockMsg="";
+function applyLock(){
+  if(!authKnown||!bootKnown||setupBusy){setLocked(true);if(lkMode!=="check")lockUI("check");return}
+  if(!fbUser){curAcc=null;setLocked(true);const m=booted?"login":"setup";if(lkMode!==m||lockMsg){lockUI(m,lockMsg);lockMsg=""}return}
+  if(!meKnown){setLocked(true);if(lkMode!=="check")lockUI("check");return}
+  if(!curAcc||!curAcc.aktif){lockMsg=curAcc?"Akun Anda dinonaktifkan. Hubungi Super Admin.":"Akun ini belum terdaftar di aplikasi. Hubungi Super Admin.";auth.signOut();return}
+  setLocked(false);
+}
+function logout(msg){lockMsg=msg||"";auth.signOut()}
+$("#lockBtn").addEventListener("click",()=>logout("Anda sudah keluar. Masuk lagi untuk melanjutkan."));
+["pointerdown","keydown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+setInterval(()=>{if(unlocked&&curAcc&&Date.now()-lastAct>idleMs())logout("Terkunci otomatis karena tidak dipakai. Masukkan password lagi.")},20000);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-show]");if(!b)return;const i=document.getElementById(b.dataset.show);i.type=i.type==="password"?"text":"password";b.textContent=T(i.type==="password"?"Lihat":"Sembunyi")});
+$("#lkPw").addEventListener("input",e=>{if(lkMode!=="setup")return;const s=score(e.target.value);const m=$("#lkMeter");m.style.width=(s/5*100)+"%";m.style.background=s>=4?"#2fb344":s>=3?"#f2b705":"var(--red)";$("#lkHint").textContent=pwOk(e.target.value)?T(["","","Cukup","Baik","Kuat","Sangat kuat"][s]||"Cukup")+T(" · tambahkan simbol atau huruf besar agar lebih kuat"):T("Minimal 8 karakter, berisi huruf dan angka.")});
+$("#lkForm").addEventListener("submit",async e=>{e.preventDefault();const err=$("#lkErr"),go=$("#lkGo"),pw=$("#lkPw").value,u=$("#lkUser").value.trim().toLowerCase();
+  if(!auth){err.textContent=T("Firebase belum dikonfigurasi.");return}
+  if(lkMode==="setup"){const nm=$("#lkName").value.trim();
+    if(!nm){err.textContent=T("Isi nama lengkap.");return}
+    if(!okUser(u)){err.textContent=T("Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.");return}
+    if(!pwOk(pw)){err.textContent=T("Password minimal 8 karakter dan berisi huruf serta angka.");return}
+    if(pw!==$("#lkPw2").value){err.textContent=T("Kedua password tidak sama.");return}
+    go.disabled=true;go.textContent=T("Menyimpan…");setupBusy=true;
+    try{const cred=await auth.createUserWithEmailAndPassword(toEmail(u),pw);const uid=cred.user.uid,now=new Date().toISOString();
+      const b=db.batch();b.set(db.doc("users/"+uid),{username:u,nama:nm,peran:"super",aktif:true,dibuat:now,terakhir:now});b.set(db.doc("meta/bootstrap"),{oleh:uid,t:now});await b.commit();
+      setupBusy=false;toast(T("Akun Super Admin dibuat. Selamat datang, {0}",nm));applyLock()}
+    catch(x){setupBusy=false;err.textContent=authMsg(x);try{if(auth.currentUser&&!booted)await auth.currentUser.delete()}catch(y){}applyLock()}
+    finally{go.disabled=false;go.textContent=T("Buat akun & masuk")}
+    return}
+  if(lkMode!=="login")return;
+  if(!u||!pw){err.textContent=T("Masukkan username dan password.");return}
+  go.disabled=true;go.textContent=T("Memeriksa…");
+  try{await auth.signInWithEmailAndPassword(toEmail(u),pw)}catch(x){$("#lkPw").value="";err.textContent=authMsg(x)}finally{go.disabled=false;go.textContent=T("Masuk")}});
+/* account manager */
+function renderSec(){
+  if(typeof renderSum==="function")renderSum();
+  const L=accList().sort((a,b)=>RK[b.peran]-RK[a.peran]||a.nama.localeCompare(b.nama));
+  $("#secSub").textContent=T("{0} akun aktif · kunci otomatis {1} menit",activeAcc().length,idleMin);
+  if(document.activeElement!==$("#secIdle"))$("#secIdle").value=String(idleMin);
+  $("#accList").innerHTML=L.map(a=>`<div class="arow"><span class="un"><b></b><small></small></span><span class="rtag ${a.peran}">${esc(T(RLAB[a.peran]))}</span>${a.kunci?`<span class="badge lockb">🔒 ${T("Terkunci")}</span>`:""}${a.aktif?"":`<span class="badge">${T("nonaktif")}</span>`}${can("super")&&!a.kunci?`<button class="btn" style="min-height:38px" data-acc="${esc(a.id)}">${T("Edit")}</button>`:""}</div>`).join("")||`<p class="note">${T("Belum ada akun. Tambahkan akun pertama.")}</p>`;
+  [...$("#accList").querySelectorAll(".arow")].forEach((r,i)=>{const a=L[i];r.querySelector("b").textContent=a.nama+(curAcc&&curAcc.id===a.id?" ("+T("Anda")+")":"");r.querySelector("small").textContent="@"+a.username+(a.terakhir?" · "+T("Terakhir dibuka {0}",fmtDT(a.terakhir)):"")});
+  $("#sv-me").textContent=curAcc?"@"+curAcc.username:"";
+  {const lk=!!(curAcc&&curAcc.kunci);$("#meForm").classList.toggle("hidden",lk);$("#meSave").classList.toggle("hidden",lk);$("#meErr").textContent=lk?T("Akun IT Admin terkunci: password tidak bisa diubah dari aplikasi."):"";}
+  $("#itBtn").classList.toggle("hidden",!(can("super")&&itKnown&&!itExists));
+}
+$("#secIdleSave").addEventListener("click",async()=>{const v=Number($("#secIdle").value);idleMin=v;try{await db.doc("pengaturan/keamanan").set({idle:v});toast("Waktu kunci otomatis disimpan")}catch(x){toast(authMsg(x))}renderSec()});
+const adlg=$("#adlg"),af=$("#aForm");let edAcc=null;
+function openAcc(id){const a=id?accounts[id]:null;if(a&&a.kunci)return;edAcc=id;
+  af.nama.value=a?a.nama:"";af.user.value=a?a.username:"";af.user.readOnly=!!a;af.peran.value=a?a.peran:"staff";af.pw.value="";af.pw2.value="";af.aktif.checked=a?a.aktif:true;
+  af.pw.closest("label").classList.toggle("hidden",!!a);af.pw2.closest("label").classList.toggle("hidden",!!a);$("#aPwNote").classList.toggle("hidden",!a);
+  $("#aTitle").textContent=T(a?"Edit pengguna":"Tambah pengguna");$("#aPwL").textContent=T("Password");
+  $("#aDel").classList.toggle("hidden",!a||(curAcc&&curAcc.id===id));$("#aDel").dataset.c="";$("#aDel").textContent=T("Hapus");$("#aMsg").textContent="";
+  try{adlg.showModal()}catch(x){adlg.setAttribute("open","")}setTimeout(()=>af.nama.focus(),30)}
+const closeA=()=>{try{adlg.close()}catch(x){adlg.removeAttribute("open")}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-acc]");if(b)openAcc(b.dataset.acc)});
+$("#accAdd").addEventListener("click",()=>openAcc(null));$("#aCancel").addEventListener("click",closeA);
+const supersLeft=(exceptId,np,na)=>activeAcc().filter(a=>a.peran==="super"&&a.id!==exceptId).length+((np==="super"&&na)?1:0);
+let secApp=null,itMode=false,itKnown=false,itExists=false;
+$("#itBtn").addEventListener("click",()=>{openAcc(null);itMode=true;af.peran.value="super";af.peran.disabled=true;af.aktif.checked=true;af.aktif.disabled=true;af.user.value="itadmin";af.nama.value="IT Admin";
+  $("#aTitle").textContent=T("Buat akun IT Admin");$("#aMsg").textContent=T("Akun ini permanen: tidak bisa diubah, dinonaktifkan, diturunkan perannya, atau dihapus dari aplikasi, dan password-nya tidak bisa diganti dari aplikasi. Simpan password-nya di tempat aman.")});
+adlg.addEventListener("close",()=>{itMode=false;af.peran.disabled=false;af.aktif.disabled=false});
+af.addEventListener("submit",async e=>{e.preventDefault();const m=$("#aMsg"),old=edAcc?accounts[edAcc]:null;
+  const nm=af.nama.value.trim(),u=af.user.value.trim().toLowerCase(),pr=af.peran.value,pw=af.pw.value,ak=af.aktif.checked;
+  if(!nm){m.textContent=T("Isi nama lengkap.");return}
+  if(!old){if(!okUser(u)){m.textContent=T("Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.");return}
+    if(accList().some(a=>a.username===u)){m.textContent=T("Username {0} sudah dipakai.",u);return}
+    if(!pwOk(pw)){m.textContent=T("Password minimal 8 karakter dan berisi huruf serta angka.");return}
+    if(pw!==af.pw2.value){m.textContent=T("Kedua password tidak sama.");return}}
+  if(old&&old.peran==="super"&&old.aktif&&supersLeft(edAcc,pr,ak)<1){m.textContent=T("Harus ada minimal satu Super Admin aktif.");return}
+  $("#aSave").disabled=true;
+  try{const now=new Date().toISOString();
+    if(old){await db.doc("users/"+edAcc).set({username:old.username,nama:nm,peran:pr,aktif:ak,dibuat:old.dibuat||now,terakhir:old.terakhir||"",diubah:now})}
+    else{if(!secApp)secApp=firebase.initializeApp(window.FIREBASE_CONFIG,"secondary");const sa=secApp.auth();
+      const cred=await sa.createUserWithEmailAndPassword(toEmail(u),pw);const uid=cred.user.uid;await sa.signOut();
+      if(itMode){const b=db.batch();b.set(db.doc("users/"+uid),{username:u,nama:nm,peran:"super",aktif:true,kunci:true,dibuat:now,terakhir:""});b.set(db.doc("meta/itadmin"),{uid,t:now});await b.commit()}
+      else await db.doc("users/"+uid).set({username:u,nama:nm,peran:pr,aktif:ak,dibuat:now,terakhir:""})}
+    closeA();toast(T(old?"Data {0} disimpan":"{0} ditambahkan",nm))}
+  catch(x){m.textContent=authMsg(x)}finally{$("#aSave").disabled=false}});
+$("#aDel").addEventListener("click",async()=>{const b=$("#aDel"),a=accounts[edAcc];if(!a)return;
+  if(a.peran==="super"&&a.aktif&&supersLeft(edAcc,"",false)<1){$("#aMsg").textContent=T("Harus ada minimal satu Super Admin aktif.");return}
+  if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent=T("Yakin hapus permanen?");return}
+  try{await db.doc("users/"+edAcc).delete();closeA();toast(T("{0} dihapus",a.nama))}catch(x){$("#aMsg").textContent=authMsg(x)}});
+$("#meSave").addEventListener("click",async()=>{const er=$("#meErr"),c=$("#meCur").value,n=$("#meNew").value;er.textContent="";
+  if(!c){er.textContent=T("Masukkan password saat ini.");return}
+  if(!pwOk(n)){er.textContent=T("Password baru minimal 8 karakter dan berisi huruf serta angka.");return}
+  if(n!==$("#meNew2").value){er.textContent=T("Ulangi password baru tidak sama.");return}
+  try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,c));await u.updatePassword(n);
+    ["#meCur","#meNew","#meNew2"].forEach(k=>$(k).value="");toast("Password berhasil diganti")}catch(x){er.textContent=/invalid-credential|wrong-password/.test(x&&x.code||"")?T("Password saat ini salah."):authMsg(x)}});
+
+/* ---------- FOTO ---------- */
+let assetsCap=null;
+const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+const PIX="data:image/gif;base64,R0lGODlhAQABAAAAACw=";const fotoCache={},fotoReq={};
+function loadFoto(id){if(fotoCache[id]||fotoReq[id]||!db)return;fotoReq[id]=db.doc("foto/"+id).get().then(s=>{const x=s.exists?s.data():null;if(x&&typeof x.data==="string"&&/^data:(image\/(jpeg|png|webp|gif)|application\/pdf);base64,/.test(x.data)){fotoCache[id]=x.data;document.querySelectorAll(`img[data-fid="${id}"]`).forEach(im=>im.src=x.data);if($("#lb").dataset.fid===id)$("#lbImg").src=x.data}}).catch(()=>{}).finally(()=>{delete fotoReq[id]})}
+const furl=id=>{if(fotoCache[id])return fotoCache[id];loadFoto(id);return PIX};
+function tile(f,cap){return f.tipe==="pdf"?`<button class="ft pdf" data-pdf="${esc(f.id)}" title="${esc(f.nama)}">PDF</button>`:`<button class="ft" data-lb="${esc(f.id)}" data-cap="${esc(cap)}" aria-label="${esc(T("Lihat foto"))}"><img data-fid="${esc(f.id)}" src="${furl(f.id)}" alt=""></button>`}
+function thumbs(s,cap){const f=cleanFoto(s.foto);if(!f.length)return"";return `<span class="cam">${CAM}${f.length}</span><div class="sthumbs">${f.slice(0,6).map(x=>tile(x,fmtD(s.tanggal)+" · "+cap)).join("")}</div>`}
+function renderFoto(){
+  const has=st.hour!=null,canU=!!assetsCap&&!!db&&can("staff"),canD=!!db&&can("admin");
+  $("#fotoBox").classList.toggle("hidden",!has);if(!has)return;
+  $("#upBtn").classList.toggle("hidden",!canU);
+  const cap=fmtD(st.date)+" · "+hl(st.hour);
+  $("#fGrid").innerHTML=st.foto.map((f,i)=>`<div class="fw">${tile(f,cap)}${canD?`<button class="fx" data-fx="${i}" aria-label="${esc(T("Hapus foto"))}">×</button>`:""}${st.fpend.has(f.id)?`<span class="pend">${T("belum disimpan")}</span>`:""}</div>`).join("");
+  if(!$("#upBtn").classList.contains("busy"))$("#fNote").textContent=!st.foto.length?T(canU?"Belum ada foto. Tambahkan foto setelah sesi selesai (JPG, PNG atau PDF).":db?"Belum ada foto. Hanya pengguna dengan akses Contributor atau Editor yang dapat menambah foto.":"Upload foto membutuhkan penyimpanan bersama (tidak tersedia di mode lokal)."):"";
+}
+async function shrink(f){
+  const ok=/^image\/(jpeg|png|webp|gif)$/.test(f.type);
+  if(f.type==="application/pdf")return f;
+  if(ok&&f.size<450000)return f;
+  const bm=await createImageBitmap(f);const k=Math.min(1,1280/Math.max(bm.width,bm.height));
+  const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+  return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("encode")),"image/jpeg",.72));
+}
+async function persistFoto(){const id=sid(st.date,st.hour),s=sessions[id];
+  if(s){const o={...s,foto:st.foto,diubah:new Date().toISOString()};await saveSession(id,o);sessions[id]=o;st.fpend=new Set()}
+  else{st.dirty=true}
+  renderAll()}
+$("#upIn").addEventListener("change",async e=>{const files=[...e.target.files];e.target.value="";if(!files.length||!assetsCap||st.hour==null)return;
+  const b=$("#upBtn");b.classList.add("busy");let n=0,fail=0;
+  for(const f of files){n++;$("#fNote").textContent=T("Mengunggah {0} dari {1}…",n,files.length);
+    try{if(f.size>40*1024*1024||(f.type==="application/pdf"&&f.size>700000))throw{code:"too_large"};const blob=await shrink(f);const type=blob.type||f.type;
+      const r=await assetsCap.upload(blob,{type:type==="application/pdf"?"application/pdf":/^image\/(png|webp|gif)$/.test(type)?type:"image/jpeg"});
+      st.foto.push({id:r.id,tipe:type==="application/pdf"?"pdf":"img",nama:f.name.slice(0,120),t:new Date().toISOString()});
+      if(!sessions[sid(st.date,st.hour)])st.fpend.add(r.id)}
+    catch(x){fail++;const c=x&&x.code;toast(c==="too_large"?"File terlalu besar (PDF maks. 700 KB)":c==="quota_or_state"?"Penyimpanan foto penuh":c==="unsupported_type"||(x&&x.message==="encode")?"Format file tidak didukung":"Gagal mengunggah foto")}}
+  b.classList.remove("busy");$("#fNote").textContent="";
+  try{await persistFoto();const ok=n-fail;if(ok)toast(sessions[sid(st.date,st.hour)]?T("{0} foto ditambahkan",ok):T("{0} foto ditambahkan — klik Simpan absensi",ok))}catch(x){toast("Gagal menyimpan")}});
+$("#fGrid").addEventListener("click",async e=>{const x=e.target.closest("[data-fx]");if(!x)return;
+  if(x.dataset.c!=="1"){x.dataset.c="1";x.textContent="?";toast("Klik lagi untuk menghapus foto");setTimeout(()=>{x.dataset.c="";x.textContent="×"},3000);return}
+  const f=st.foto[+x.dataset.fx];if(!f)return;st.foto.splice(+x.dataset.fx,1);st.fpend.delete(f.id);
+  try{await persistFoto();toast("Foto dihapus")}catch(err){toast("Gagal menghapus")}
+  try{await assetsCap.delete(f.id)}catch(err){}});
+function renderGallery(m){
+  const L=Object.entries(sessions).filter(([k,s])=>k.slice(0,7)===m&&cleanFoto(s.foto).length).sort((a,b)=>a[0]<b[0]?1:-1);
+  const tot=L.reduce((a,[k,s])=>a+cleanFoto(s.foto).length,0);
+  $("#galSub").textContent=T("{0} foto dari {1} sesi",tot,L.length);{const el=$("#rv-ph");if(el)el.textContent=T("{0} foto",tot)}
+  $("#gal").innerHTML=L.map(([k,s])=>{const cap=fmtD(s.tanggal)+" · "+hl(normT(s.jam));return `<div class="gday"><b>${esc(cap)}</b><span class="note">${T("{0} org",(s.peserta||[]).length)}</span><div class="sthumbs">${cleanFoto(s.foto).map(f=>tile(f,cap)).join("")}</div></div>`}).join("")||`<p class="note">${T("Belum ada foto bulan ini.")}</p>`;
+}
+document.addEventListener("click",async e=>{const p=e.target.closest("[data-pdf]");if(!p)return;e.stopPropagation();const id=p.dataset.pdf;try{let d=fotoCache[id];if(!d){const s=await db.doc("foto/"+id).get();d=s.exists?s.data().data:"";fotoCache[id]=d}if(!/^data:application\/pdf;base64,/.test(d||""))return;const bin=atob(d.split(",")[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);window.open(URL.createObjectURL(new Blob([u8],{type:"application/pdf"})),"_blank")}catch(x){toast("Gagal membuka file")}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lb]");if(!b)return;$("#lb").dataset.fid=b.dataset.lb;$("#lbImg").src=furl(b.dataset.lb);$("#lbCap").textContent=b.dataset.cap||"";$("#lb").classList.remove("hidden")});
+const lbClose=()=>{$("#lb").classList.add("hidden");$("#lbImg").removeAttribute("src")};
+$("#lbX").addEventListener("click",lbClose);$("#lb").addEventListener("click",e=>{if(e.target.id==="lb")lbClose()});addEventListener("keydown",e=>{if(e.key==="Escape")lbClose()});
+
+/* ---------- MOBILE LIST (absen) ---------- */
+const MICO={"date": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003crect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/>\u003cpath d=\"M3 10h18M8 3v4M16 3v4\"/>\u003c/svg>", "sesi": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003ccircle cx=\"12\" cy=\"12\" r=\"9\"/>\u003cpath d=\"M12 7v5l3 2\"/>\u003c/svg>", "pes": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003ccircle cx=\"9\" cy=\"8\" r=\"4\"/>\u003cpath d=\"M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7\"/>\u003c/svg>", "tr": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12\"/>\u003c/svg>", "note": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M5 4h10l4 4v12H5z\"/>\u003cpath d=\"M15 4v4h4M8 12h8M8 16h5\"/>\u003c/svg>", "foto": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/>\u003ccircle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>\u003c/svg>", "day": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/>\u003c/svg>", "jn": "\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M3 12h4l3-8 4 16 3-8h4\"/>\u003c/svg>"};
+const MBLK=[["date","Tanggal latihan","Pilih tanggal latihan",["blkDate"]],["sesi","Sesi latihan","Pilih jam sesi",["blkSlot"]],["pes","Peserta","Centang karyawan yang ikut",["blkSelHead","blkRoster"]],["tr","Trainer","Klik trainer yang memimpin",["blkTr"]],["jn","Jenis latihan","Pilih jenis latihan sesi ini",["blkJn"]],["note","Catatan","Catatan sesi, misalnya leg day",["blkNote"]],["foto","Foto selesai gym","Lampirkan foto setelah sesi",["fotoBox"]],["day","Sesi hari ini","Klik sesi untuk edit",["blkDay"]]];
+const MQ=matchMedia("(max-width:600px)"),PH={};let mBuilt=false,mMode=null;
+function buildM(){if(mBuilt)return;mBuilt=true;
+  $("#mAbsen").innerHTML=`<div class="mhint" id="mHint"></div>`+MBLK.map(([k],i)=>`<div class="si mi" id="mi-${k}"><button class="msum" data-mk="${k}" aria-expanded="false"><span class="sic">${MICO[k]}</span><span class="st"><b></b><small></small></span><span class="sv" id="mv-${k}"></span><span class="chev" aria-hidden="true">›</span></button><div class="mbd" id="mb-${k}"></div></div>`).join("").replace('<div class="si mi" id="mi-day">','<div id="mDel"></div><div class="si mi" id="mi-day">');
+  for(const [,, ,ids] of MBLK)for(const id of ids){const el=document.getElementById(id);PH[id]=document.createComment(id);el.before(PH[id])}
+  const sv=$("#blkSave");PH.blkSave=document.createComment("blkSave");sv.before(PH.blkSave);labelM()}
+function labelM(){if(!mBuilt)return;for(const [k,ti,de] of MBLK){const s=$(`#mi-${k} .st`);s.querySelector("b").textContent=T(ti);s.querySelector("small").textContent=T(de)}}
+function layoutM(){buildM();const m=MQ.matches;if(m===mMode)return;mMode=m;
+  for(const [k,, ,ids] of MBLK)for(const id of ids){const el=document.getElementById(id);if(m)$("#mb-"+k).appendChild(el);else PH[id].after(el)}
+  const sv=$("#blkSave");if(m)$("#mSave").appendChild(sv);else PH.blkSave.after(sv);
+  const bd=$("#btnDel");if(!PH.btnDel){PH.btnDel=document.createComment("btnDel");bd.before(PH.btnDel)}if(m)$("#mDel").appendChild(bd);else PH.btnDel.after(bd);
+  if(m&&!document.querySelector(".mi.open"))mOpen(st.hour==null?"sesi":"pes",true);renderMSum()}
+function mOpen(k,on){const el=$("#mi-"+k);if(!el)return;el.classList.toggle("open",on);el.querySelector(".msum").setAttribute("aria-expanded",String(on))}
+$("#mAbsen").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(!b)return;const k=b.dataset.mk;mOpen(k,!$("#mi-"+k).classList.contains("open"))});
+function renderMSum(){if(!mBuilt)return;const has=st.hour!=null,s=has?sessions[sid(st.date,st.hour)]:null;
+  const v=(k,txt,strong)=>{const el=$("#mv-"+k);el.textContent="";if(strong){const b=document.createElement("b");b.textContent=txt;el.appendChild(b)}else el.textContent=txt};
+  const d=parseYmd(st.date);v("date",d.getDate()+" "+BLN[d.getMonth()].slice(0,LANG==="ko"?3:3)+(LANG==="ko"?"":" "+d.getFullYear()));
+  v("sesi",has?hl(st.hour):T("Belum dipilih"),has);
+  v("pes",has?T("{0} orang",st.sel.size):T("Pilih sesi dulu"),has&&st.sel.size>0);
+  v("tr",has?([...st.tr].map(trName).filter(Boolean).join(", ")||"—"):T("Pilih sesi dulu"));
+  v("jn",has?([...st.jn].map(jnName).filter(Boolean).join(", ")||"—"):T("Pilih sesi dulu"));
+  v("note",has?($("#aNote").value.trim()||"—"):T("Pilih sesi dulu"));
+  v("foto",has?T("{0} foto",st.foto.length):T("Pilih sesi dulu"));
+  const list=dayTimes(st.date).map(h=>sessions[sid(st.date,h)]).filter(Boolean);v("day",T("{0} sesi · {1} orang",list.length,list.reduce((a,x)=>a+(x.peserta||[]).length,0)));
+  for(const k of ["pes","tr","jn","note","foto"])$("#mi-"+k).classList.toggle("dim",!has);
+  const hn=$("#mHint");hn.textContent=T("Pilih jam sesi di atas untuk mulai mengisi peserta, trainer, catatan dan foto.");hn.style.display=has?"none":"";
+  const mh=$("#mi-sesi");if(mh&&hn.parentNode.firstChild===hn)mh.after(hn);
+  const show=MQ.matches&&has&&can("staff")&&!document.body.classList.contains("locked")&&!$("#v-absen").classList.contains("hidden");$("#mSave").classList.toggle("hidden",!show);document.body.classList.toggle("msv",show)}
+MQ.addEventListener?MQ.addEventListener("change",layoutM):MQ.addListener(layoutM);
+$("#aNote").addEventListener("input",()=>renderMSum());
+
+/* ---------- PASANG APLIKASI (PWA) ---------- */
+let instEvt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;$("#instBtn").classList.remove("hidden")});
+addEventListener("appinstalled",()=>{instEvt=null;$("#instBtn").classList.add("hidden");toast("Aplikasi berhasil dipasang")});
+$("#instBtn").addEventListener("click",async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;$("#instBtn").classList.add("hidden")});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ---------- IMPOR KARYAWAN ---------- */
+$("#impIn").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const note=$("#impNote");
+  try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr)||!arr.length)throw new Error("format");
+    const rows=arr.map((r,i)=>Array.isArray(r)?{nik:String(r[0]||"").trim(),nama:String(r[1]||"").trim(),jab:String(r[2]||"").trim(),div:String(r[3]||"").trim(),urut:i}:{nik:String(r.nik||"").trim(),nama:String(r.nama||"").trim(),jab:String(r.jab||r.jabatan||"").trim(),div:String(r.div||r.departemen||"").trim(),urut:i}).filter(r=>r.nik&&r.nama);
+    if(!rows.length)throw new Error("format");
+    note.textContent=T("Mengimpor {0} karyawan…",rows.length);const now=new Date().toISOString();let n=0;
+    for(let i=0;i<rows.length;i+=400){const b=db.batch();for(const r of rows.slice(i,i+400)){const id=r.nik.replace(/[^A-Za-z0-9_.~:@+-]/g,"_").slice(0,150);b.set(db.doc("karyawan/"+id),{nik:r.nik,nama:r.nama.slice(0,80),jab:r.jab.slice(0,120),div:(r.div||"LAINNYA").toUpperCase(),aktif:true,urut:r.urut,dibuat:now});n++}await b.commit()}
+    const known=new Set(depts.map(d=>d.id)),add=[...new Set(rows.map(r=>(r.div||"LAINNYA").toUpperCase()))].filter(d=>!known.has(d));
+    if(add.length)await saveDepts([...depts,...add.map(d=>({id:d,nama:d}))]);
+    note.textContent=T("{0} karyawan berhasil diimpor.",n);toast(T("{0} karyawan berhasil diimpor.",n))}
+  catch(x){note.textContent=x&&x.message==="format"?T("Format file tidak dikenali. Gunakan file karyawan-awal.json."):authMsg(x)}});
+
+/* ---------- BAHASA ---------- */
+const ORIG=new WeakMap();
+function i18nStatic(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest("script,style,[data-noi18n]")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  let n;while((n=w.nextNode())){let o=ORIG.get(n);if(o==null){const k=n.nodeValue.trim();if(!k||!(k in I18N.en))continue;o=n.nodeValue;ORIG.set(n,o)}const k=o.trim();n.nodeValue=o.replace(k,T(k))}
+  for(const el of document.querySelectorAll("[placeholder],[aria-label],[title]"))for(const at of["placeholder","aria-label","title"]){if(!el.hasAttribute(at))continue;const key="data-o-"+at;let o=el.getAttribute(key);if(o==null){const v=el.getAttribute(at);if(!(v in I18N.en))continue;o=v;el.setAttribute(key,o)}el.setAttribute(at,T(o))}
+  document.title=T("Absensi Gym Karyawan");$("#h1").innerHTML=`${esc(T("Absensi Gym"))} <b>${esc(T("H_Karyawan"))}</b>`;
+}
+function setLang(l){if(!["id","en","ko"].includes(l))return;LANG=l;BLN=MON[l];HARI=DAYS[l];try{localStorage.setItem("gymLang",l)}catch(e){}
+  document.documentElement.lang=l;$("#langSel").value=l;$("#lkLang").value=l;i18nStatic();renderAll();paintStat();
+  if(document.body.classList.contains("locked"))lockUI(lkMode);$("#roleB").textContent=T(RLAB[ROLE]);labelM();
+  const w=$("#slotWrap");$("#btnEditT").textContent=T(w.classList.contains("edit")?"Selesai":"Atur jam sesi")}
+$("#langSel").addEventListener("change",e=>setLang(e.target.value));$("#lkLang").addEventListener("change",e=>setLang(e.target.value));
+
+/* ---------- shell ---------- */
+function fillDivSelects(){const o=`<option value="">${T("Semua departemen")}</option>`+divs().map(d=>`<option value="${esc(d)}">${esc(dn(d))}</option>`).join("");for(const id of["#aDiv","#rDiv"]){const s=$(id),v=s.value;s.innerHTML=o;s.value=divs().includes(v)?v:""}}
+function renderAll(){fillDivSelects();renderAbsen();renderLaporan();renderKaryawan();renderSet()}
+function route(){const V=["absen","laporan","karyawan","pengaturan"];let v=V.includes(location.hash.slice(1))?location.hash.slice(1):"absen";
+  for(const x of V)$("#v-"+x).classList.toggle("hidden",x!==v);
+  document.querySelectorAll(".tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(v==="laporan")renderLaporan();if(typeof renderMSum==="function")renderMSum()}
+addEventListener("hashchange",route);
+$("#aDate").value=st.date;$("#rMonth").value=rs.month;
+$("#langSel").value=LANG;$("#lkLang").value=LANG;document.documentElement.lang=LANG;layoutM();i18nStatic();renderAll();route();applyLock();
+
+const blobToDataURL=b=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(b)});
+dl={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return{status:"saved"}}};
+const fotoStore={upload:async(blob,o)=>{const d=await blobToDataURL(new Blob([blob],{type:o.type}));if(d.length>1000000)throw{code:"too_large"};const ref=db.collection("foto").doc();await ref.set({data:d,tipe:o.type,size:blob.size,by:fbUser.uid,t:new Date().toISOString()});fotoCache[ref.id]=d;return{id:ref.id}},
+  delete:async id=>{await db.doc("foto/"+id).delete();delete fotoCache[id];return{deleted:true}}};
+let unsubs=[];
+function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];sessions={};over={};accounts={};slots=DEF_SLOTS.slice();depts=DEF_DEPTS.slice();trainers=DEF_TR.slice();jenis=DEF_JN.slice();company=DEF_CO;rebuildEmps();st.hour=null;st.sel=new Set();st.foto=[];st.tr=new Set();st.jn=new Set();assetsCap=null}
+function startData(){if(unsubs.length)return;assetsCap=fotoStore;setConn("wait");const L=(q,f,er)=>unsubs.push(q.onSnapshot(f,er||(()=>{})));
+  const timer=setTimeout(()=>setConn("slow"),10000);
+  const d0=new Date();d0.setMonth(d0.getMonth()-12,1);const since=ymd(d0).slice(0,8)+"01";
+  L(db.collection("sesi").where("tanggal",">=",since),snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);setConn("on")}
+    const n={};for(const doc of snap.docs){const x=doc.data();if(x&&x.tanggal&&Array.isArray(x.peserta))n[doc.id]=x}
+    sessions=n;if(st.hour!=null&&!st.dirty)loadSel();renderAll()},()=>{clearTimeout(timer);setConn("off")});
+  L(db.doc("pengaturan/jam"),snap=>{const x=snap.exists?snap.data():null;const a=x&&Array.isArray(x.daftar)?x.daftar.filter(v=>/^\d\d:\d\d$/.test(v)).sort():[];slots=a.length?a:DEF_SLOTS.slice();renderAll()});
+  L(db.doc("pengaturan/departemen"),snap=>{const x=snap.exists?snap.data():null;const a=x&&Array.isArray(x.daftar)?x.daftar.filter(d=>d&&d.id&&d.nama).map(d=>({id:String(d.id),nama:String(d.nama)})):[];depts=a.length?a:DEF_DEPTS.slice();rebuildEmps();renderAll()});
+  L(db.doc("pengaturan/jenis"),snap=>{const x=snap.exists?snap.data():null;jenis=x&&Array.isArray(x.daftar)?x.daftar.filter(d=>d&&d.id&&d.nama).map(d=>({id:String(d.id),nama:String(d.nama).slice(0,40)})):DEF_JN.slice();renderAll()});
+  L(db.doc("pengaturan/trainer"),snap=>{const x=snap.exists?snap.data():null;trainers=x&&Array.isArray(x.daftar)?x.daftar.filter(d=>d&&d.id&&d.nama).map(d=>({id:String(d.id),nama:String(d.nama).slice(0,40),level:d.level==="Manager"?"Manager":"Staff"})):DEF_TR.slice();renderAll()});
+  L(db.doc("pengaturan/umum"),snap=>{const x=snap.exists?snap.data():null;company=x&&x.perusahaan?String(x.perusahaan):DEF_CO;renderAll()});
+  L(db.doc("pengaturan/keamanan"),snap=>{const x=snap.exists?snap.data():null;idleMin=x&&[5,15,30,60].includes(Number(x.idle))?Number(x.idle):15;renderSec()});
+  L(db.collection("karyawan"),snap=>{const n={};for(const doc of snap.docs)n[doc.id]=doc.data();over=n;rebuildEmps();renderAll()});
+  if(can("admin"))L(db.doc("meta/itadmin"),s=>{itExists=s.exists;itKnown=true;renderSec()},()=>{itKnown=false;renderSec()});
+  if(can("admin"))L(db.collection("users"),snap=>{const n={};for(const d of snap.docs){const v=cleanAcc(d.id,d.data());if(v)n[d.id]=v}accounts=n;renderSec()});
+}
+(function init(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey||/GANTI|YOUR_/i.test(cfg.apiKey)){lockUI("check",!window.firebase?"Tidak dapat memuat Firebase. Periksa koneksi internet lalu muat ulang halaman.":"Firebase belum dikonfigurasi. Isi file firebase-config.js dengan konfigurasi project Anda.");setConn("off");return}
+  fbApp=firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
+  if(window.FIREBASE_EMULATOR){auth.useEmulator("http://127.0.0.1:9099");db.useEmulator("127.0.0.1",8080)}
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
+  const lkT=setTimeout(()=>{if(!bootKnown||!authKnown)lockUI("check","Tidak dapat memeriksa keamanan. Periksa koneksi lalu muat ulang halaman.")},12000);
+  db.doc("meta/bootstrap").onSnapshot(s=>{booted=s.exists;bootKnown=true;clearTimeout(lkT);applyLock()},()=>{bootKnown=true;booted=true;applyLock()});
+  let meUnsub=null;
+  auth.onAuthStateChanged(u=>{fbUser=u;authKnown=true;meKnown=false;curAcc=null;if(meUnsub){meUnsub();meUnsub=null}stopData();
+    if(!u){recompute();applyLock();return}
+    applyLock();
+    meUnsub=db.doc("users/"+u.uid).onSnapshot(s=>{const was=curAcc&&curAcc.peran;curAcc=cleanAcc(u.uid,s.exists?s.data():null);meKnown=true;
+      if(curAcc&&curAcc.aktif){if(was&&was!==curAcc.peran){stopData()}recompute();startData();
+        if(!was)db.doc("users/"+u.uid).update({terakhir:new Date().toISOString()}).catch(()=>{});
+        if(!was)toast(T("Selamat datang, {0}",curAcc.nama))}
+      applyLock()},()=>{meKnown=true;curAcc=null;applyLock()});
+  });
+})();
+}
+</script>
+</body>
+</html>
